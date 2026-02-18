@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prisma-airs-mcp-config
+  namespace: mcp-servers
+  labels:
+    app: prisma-airs-mcp
+    app.kubernetes.io/name: prisma-airs-mcp
+    app.kubernetes.io/component: configuration
+    provider: palo-alto-networks
+data:
+  # =============================================================================
+  # Prisma AIRS Configuration
+  # =============================================================================
+
+  # AI security profile name
+  # Create and configure in Strata Cloud Manager
+  prisma-airs-ai-profile: "YOUR_AI_SECURITY_PROFILE"
+
+  # Prisma AIRS API endpoint (regional)
+  # US:  https://service.api.aisecurity.paloaltonetworks.com
+  # EU:  https://service-de.api.aisecurity.paloaltonetworks.com
+  # IN:  https://service-in.api.aisecurity.paloaltonetworks.com
+  # SG:  https://service-sg.api.aisecurity.paloaltonetworks.com
+  prisma-airs-api-endpoint: "https://service.api.aisecurity.paloaltonetworks.com"
+
+  # =============================================================================
+  # MCP Relay Transport Configuration
+  # =============================================================================
+
+  # Transport mode - use http for OpenShift deployment
+  mcp-relay-transport: "http"
+
+  # Bind address - MUST be 0.0.0.0 for container deployments
+  mcp-relay-host: "0.0.0.0"
+
+  # HTTP server port
+  mcp-relay-port: "8000"
+
+  # =============================================================================
+  # Optional Configuration
+  # =============================================================================
+
+  # Log level
+  mcp-relay-log-level: "INFO"
+
+  # Tool cache TTL in seconds (default: 86400 = 24 hours)
+  # mcp-relay-tool-cache-ttl: "86400"
+
+  # Max downstream MCP servers (default: 32)
+  # mcp-relay-max-servers: "32"
+
+  # Max MCP tools (default: 64)
+  # mcp-relay-max-tools: "64"

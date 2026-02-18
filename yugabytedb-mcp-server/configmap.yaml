@@ -1,0 +1,37 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: yugabytedb-mcp-server-config
+  namespace: mcp-servers
+  labels:
+    app: yugabytedb-mcp-server
+    app.kubernetes.io/name: yugabytedb-mcp-server
+    app.kubernetes.io/component: configuration
+    provider: yugabyte
+data:
+  # =============================================================================
+  # Transport Configuration
+  # =============================================================================
+
+  # Transport mode for MCP server
+  # Options: stdio, http
+  # For OpenShift deployment, use 'http' (required)
+  yb-mcp-transport: "http"
+
+  # Enable stateless HTTP mode (recommended for Kubernetes)
+  # Stateless mode eliminates session state management
+  # Options: true, false (default: false)
+  yb-mcp-stateless-http: "true"
+
+  # =============================================================================
+  # TLS Configuration (Optional - for YugabyteDB Aeon/Managed)
+  # =============================================================================
+
+  # Filesystem path for TLS root certificate (default: /tmp/yb-root.crt)
+  # yb-ssl-root-cert-path: "/tmp/yb-root.crt"
+
+  # JSON key selecting certificate from AWS Secrets Manager secret
+  # yb-aws-ssl-root-cert-key: "certificate"
+
+  # AWS region for Secrets Manager (if using AWS cert retrieval)
+  # yb-aws-ssl-root-cert-secret-region: "us-east-1"

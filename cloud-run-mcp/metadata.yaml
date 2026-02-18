@@ -1,0 +1,243 @@
+# Cloud Run MCP Server - Metadata
+# McpServer Schema - HTTP/SSE transport supported - SUITABLE for OpenShift deployment
+
+id: cloud-run-mcp
+name: "Cloud Run MCP Server"
+version: "1.0.0"  # Based on image build date 2025-10-01
+description: "MCP server enabling AI agents to deploy applications to Google Cloud Run, list services, view logs, and manage GCP projects."
+
+provider:
+  name: "Google"
+  organization: "Google Cloud Platform"
+  url: "https://cloud.google.com/"
+  contact: "https://github.com/GoogleCloudPlatform/cloud-run-mcp/issues"
+
+license:
+  type: "Apache-2.0"
+  url: "https://github.com/GoogleCloudPlatform/cloud-run-mcp/blob/main/LICENSE"
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/googlecloudplatform-cloud-run-mcp-1:runnable@sha256:14fe839d8e48741a2d20d1ec75efd594cdc7fc6b2b3a1eb2f42ab99462cc1d90"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "docker.io/library/node:22-slim"
+    createdAt: "2025-10-01T19:07:17Z"
+    updatedAt: "2025-10-01T19:07:17Z"
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/GoogleCloudPlatform/cloud-run-mcp"
+sourceCode: "https://github.com/GoogleCloudPlatform/cloud-run-mcp"
+documentationUrl: "https://github.com/GoogleCloudPlatform/cloud-run-mcp"
+releaseNotes: null
+
+# Transport configuration - HTTP and SSE supported
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport via npx @google-cloud/cloud-run-mcp"
+    port: null
+    protocol: "stdio"
+    notes: "Default mode for local CLI and IDE integrations"
+  - type: "sse"
+    description: "Server-Sent Events for remote deployment"
+    port: 3000
+    protocol: "HTTP/1.1 + SSE"
+    notes: |
+      - Remote deployment with /sse endpoint
+      - Uses IAM authentication when deployed to Cloud Run
+      - Local proxy via gcloud run services proxy on port 3000
+  - type: "http"
+    description: "HTTP server for network deployments"
+    port: 3000
+    protocol: "HTTP/1.1"
+    notes: |
+      - HTTP transport for remote deployment
+      - Exposed on port 3000
+
+deploymentMode: remote
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  secureEndpoint: true
+  sast: false
+  readOnlyTools: false
+
+tags:
+  - cloud-deployment
+  - google-cloud
+  - cloud-run
+  - container-deployment
+  - gcp
+  - arch:amd64
+
+# Tool count
+toolCount: 7
+
+# Tools
+tools:
+  - name: deploy-file-contents
+    description: "Deploy code to Cloud Run by accepting file contents directly"
+    accessType: execute
+    parameters:
+      - name: fileContents
+        type: object
+        required: true
+        description: "Map of file paths to file contents"
+      - name: serviceName
+        type: string
+        required: false
+        description: "Name of the Cloud Run service"
+      - name: projectId
+        type: string
+        required: false
+        description: "GCP project ID"
+      - name: region
+        type: string
+        required: false
+        description: "GCP region"
+
+  - name: list-services
+    description: "List Cloud Run services filtered by project and region"
+    accessType: read_only
+    parameters:
+      - name: projectId
+        type: string
+        required: false
+        description: "GCP project ID"
+      - name: region
+        type: string
+        required: false
+        description: "GCP region"
+
+  - name: get-service
+    description: "Get detailed information about a specific Cloud Run service"
+    accessType: read_only
+    parameters:
+      - name: serviceName
+        type: string
+        required: true
+        description: "Name of the Cloud Run service"
+      - name: projectId
+        type: string
+        required: false
+        description: "GCP project ID"
+      - name: region
+        type: string
+        required: false
+        description: "GCP region"
+
+  - name: get-service-log
+    description: "Retrieve logs and error messages for Cloud Run services"
+    accessType: read_only
+    parameters:
+      - name: serviceName
+        type: string
+        required: true
+        description: "Name of the Cloud Run service"
+      - name: projectId
+        type: string
+        required: false
+        description: "GCP project ID"
+      - name: region
+        type: string
+        required: false
+        description: "GCP region"
+
+  - name: deploy-local-folder
+    description: "Deploy a local directory to Cloud Run (local-only, not available in remote mode)"
+    accessType: execute
+    parameters:
+      - name: folderPath
+        type: string
+        required: true
+        description: "Path to local directory to deploy"
+      - name: serviceName
+        type: string
+        required: false
+        description: "Name of the Cloud Run service"
+
+  - name: list-projects
+    description: "List available GCP projects (local-only, not available in remote mode)"
+    accessType: read_only
+    parameters: []
+
+  - name: create-project
+    description: "Create new GCP project with billing account attachment (local-only)"
+    accessType: read_write
+    parameters:
+      - name: projectId
+        type: string
+        required: true
+        description: "New GCP project ID"
+      - name: billingAccountId
+        type: string
+        required: false
+        description: "Billing account ID to attach"
+
+# Runtime metadata
+runtimeMetadata:
+  language: nodejs
+  languageVersion: "22"
+  defaultPort: 3000
+  defaultArgs: []
+  requiredEnvironmentVariables:
+    - name: GOOGLE_CLOUD_PROJECT
+      description: "Default GCP project ID"
+      source: configmap
+    - name: GOOGLE_CLOUD_REGION
+      description: "Default GCP deployment region"
+      source: configmap
+  optionalEnvironmentVariables:
+    - name: DEFAULT_SERVICE_NAME
+      description: "Fallback service name for deployments"
+      defaultValue: ""
+    - name: SKIP_IAM_CHECK
+      description: "Skip IAM permission validation"
+      defaultValue: "true"
+    - name: ENABLE_HOST_VALIDATION
+      description: "Enable DNS rebinding protection"
+      defaultValue: "false"
+    - name: ALLOWED_HOSTS
+      description: "Comma-separated list of approved hostnames"
+      defaultValue: ""
+    - name: GOOGLE_APPLICATION_CREDENTIALS
+      description: "Path to GCP service account key JSON file"
+      defaultValue: ""
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "128Mi"
+    recommended:
+      cpu: "250m"
+      memory: "256Mi"
+    high:
+      cpu: "500m"
+      memory: "512Mi"
+  healthEndpoints:
+    liveness: null
+    readiness: null
+  capabilities:
+    network: required
+    filesystem: read-write
+    gpu: false
+
+endpoints:
+  - name: http
+    port: 3000
+    protocol: TCP
+    description: "HTTP/SSE MCP transport endpoint"
+
+notes:
+  - Container image based on Node.js 22 slim (NOT Red Hat UBI base)
+  - Supports stdio, HTTP, and SSE transports
+  - Some tools are local-only (deploy-local-folder, list-projects, create-project)
+  - Remote mode exposes /sse endpoint for SSE transport
+  - Requires GCP credentials for all operations
+  - Available tags: 'runnable', '10-01-2025', '10-3-2025'
+  - Image created 2025-10-01
+  - IAM authentication used when deployed to Cloud Run natively
+  - For OpenShift deployment, use GCP service account credentials
+  - deploy-file-contents is the primary deployment tool in remote mode

@@ -1,0 +1,148 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-server-elasticsearch
+  namespace: mcp-servers
+  labels:
+    app: mcp-server-elasticsearch
+    app.kubernetes.io/name: mcp-server-elasticsearch
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: elastic
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-server-elasticsearch
+  template:
+    metadata:
+      labels:
+        app: mcp-server-elasticsearch
+        app.kubernetes.io/name: mcp-server-elasticsearch
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: elastic
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (single-arch image)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: mcp-server-elasticsearch
+        image: quay.io/mcp-servers/mcp-server-elasticsearch:10-01-2025@sha256:fbd3b179160e1d60170e1012b140747446cda8e29192d078e79a120cab52ce1d
+        imagePullPolicy: IfNotPresent
+
+        # Command argument to enable HTTP transport
+        args: ["http"]
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false
+          runAsNonRoot: true
+
+        # Port for HTTP transport
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+
+        # Environment variables from Secret (Elasticsearch credentials)
+        # Authentication Option 1: API Key
+        env:
+        - name: ES_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mcp-server-elasticsearch-credentials
+              key: es-api-key
+              optional: true
+        # Authentication Option 2: Username/Password
+        - name: ES_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: mcp-server-elasticsearch-credentials
+              key: es-username
+              optional: true
+        - name: ES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mcp-server-elasticsearch-credentials
+              key: es-password
+              optional: true
+
+        # Environment variables from ConfigMap
+        - name: ES_URL
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-server-elasticsearch-config
+              key: es-url
+        - name: ES_SSL_SKIP_VERIFY
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-server-elasticsearch-config
+              key: es-ssl-skip-verify
+              optional: true
+
+        # Resource limits and requests (recommended tier)
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+
+        # Liveness probe (HTTP health endpoint at /ping)
+        livenessProbe:
+          httpGet:
+            path: /ping
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (HTTP health endpoint at /ping)
+        readinessProbe:
+          httpGet:
+            path: /ping
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (allow time for initialization)
+        startupProbe:
+          httpGet:
+            path: /ping
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 12
+          successThreshold: 1
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: iceberg-mcp-server-config
+  namespace: mcp-servers
+  labels:
+    app: iceberg-mcp-server
+    app.kubernetes.io/name: iceberg-mcp-server
+    app.kubernetes.io/component: configuration
+    provider: cloudera
+data:
+  # =============================================================================
+  # Impala Connection Configuration (Non-Sensitive)
+  # =============================================================================
+
+  # Impala coordinator hostname
+  # Example: impala.example.com or impala.prod.internal
+  impala-host: "impala.example.com"
+
+  # Impala connection port
+  # Common ports:
+  #   21050 - Default Impala port (Thrift)
+  #   21000 - Impala Beeswax service port
+  impala-port: "21050"
+
+  # Target Impala database name
+  # Example: default, analytics, data_warehouse
+  impala-database: "default"
+
+  # =============================================================================
+  # MCP Transport Configuration
+  # =============================================================================
+
+  # Transport mode for MCP server
+  # Options: http, sse, stdio
+  # For OpenShift deployment, use 'http' (recommended)
+  mcp-transport: "http"
+
+  # =============================================================================
+  # Optional Configuration
+  # =============================================================================
+
+  # Logging level (if supported)
+  # log-level: "INFO"
+
+  # Query timeout (if supported)
+  # query-timeout: "300"

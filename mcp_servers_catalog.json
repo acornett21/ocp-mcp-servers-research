@@ -1,0 +1,216 @@
+{
+  "catalog_source": "https://www.redhat.com/en/products/ai/openshift-ai/mcp-servers",
+  "last_updated": "2026-02-18",
+  "total_servers": 23,
+  "servers": [
+    {
+      "id": "alibaba-cloud-ops-mcp-server",
+      "name": "Alibaba Cloud OPS MCP Server",
+      "provider": "Alibaba",
+      "description": "Manage the lifecycle of your Alibaba Cloud resources with CloudOps Orchestration Service and Alibaba Cloud OpenAPI",
+      "documentation_url": "https://github.com/aliyun/alibaba-cloud-ops-mcp-server",
+      "repository_url": "https://github.com/aliyun/alibaba-cloud-ops-mcp-server",
+      "container_image": "quay.io/mcp-servers/alibaba-cloud-ops-mcp-server:09-30-2025@sha256:a4c21de6961e78d378a01ac3b89d7355b39c024edbbefac5b4b4a9d1961e5b44",
+      "architectures": ["linux/amd64"],
+      "multi_arch_support": false
+    },
+    {
+      "id": "aws-api-mcp-server",
+      "name": "AWS API MCP Server",
+      "provider": "AWS",
+      "description": "Enable AI assistants to interact with AWS services and resources through AWS CLI commands",
+      "documentation_url": "https://awslabs.github.io/mcp/servers/aws-api-mcp-server/",
+      "repository_url": null,
+      "container_image": "https://quay.io/mcp-servers/awslabs/aws-api-mcp-server"
+    },
+    {
+      "id": "iceberg-mcp-server",
+      "name": "Cloudera Iceberg MCP Server",
+      "provider": "Cloudera",
+      "description": "Enable AI on the open data lakehouse",
+      "documentation_url": "https://github.com/cloudera/iceberg-mcp-server",
+      "repository_url": "https://github.com/cloudera/iceberg-mcp-server",
+      "container_image": "http://quay.io/mcp-servers/iceberg-mcp-server"
+    },
+    {
+      "id": "mcp-confluent",
+      "name": "mcp-confluent",
+      "provider": "Confluent",
+      "description": "Interact with Confluent Kafka and Confluent Cloud REST APIs",
+      "documentation_url": "https://github.com/confluentinc/mcp-confluent",
+      "repository_url": "https://github.com/confluentinc/mcp-confluent",
+      "container_image": "http://quay.io/mcp-servers//mcp-confluent"
+    },
+    {
+      "id": "mcp-server-couchbase",
+      "name": "Couchbase MCP Server",
+      "provider": "Couchbase",
+      "description": "Allow LLMs to directly interact with Couchbase clusters",
+      "documentation_url": "https://github.com/Couchbase-Ecosystem/mcp-server-couchbase",
+      "repository_url": "https://github.com/Couchbase-Ecosystem/mcp-server-couchbase",
+      "container_image": "http://quay.io/mcp-servers//mcp-server-couchbase"
+    },
+    {
+      "id": "falcon-mcp",
+      "name": "falcon-mcp",
+      "provider": "CrowdStrike",
+      "description": "Connect AI agents with the CrowdStrike Falcon platform and power intelligent security analysis in your agentic workflows",
+      "documentation_url": "https://github.com/CrowdStrike/falcon-mcp",
+      "repository_url": "https://github.com/CrowdStrike/falcon-mcp",
+      "container_image": null
+    },
+    {
+      "id": "cyberark-sca-mcp-server",
+      "name": "CyberArk SCA MCP Server",
+      "provider": "CyberArk",
+      "description": "Enable secure, dynamic access control for cloud resources in developer and AI-driven workflows",
+      "documentation_url": "https://docs.cyberark.com/sca/latest/en/content/automation/sca-mcp-server.htm",
+      "repository_url": null,
+      "container_image": null
+    },
+    {
+      "id": "dynatrace-mcp",
+      "name": "Dynatrace MCP Server",
+      "provider": "Dynatrace",
+      "description": "AI Assistants can interact with the Dynatrace observability platform, bringing real-time observability data directly into your development workflow",
+      "documentation_url": "https://www.dynatrace.com/hub/detail/dynatrace-mcp-server/",
+      "repository_url": null,
+      "container_image": "http://quay.io/mcp-servers//dynatrace-mcp"
+    },
+    {
+      "id": "mcp-server-elasticsearch",
+      "name": "Elasticsearch MCP Server",
+      "provider": "Elastic",
+      "description": "Connect agents to your Elasticsearch data and interact with your Elasticsearch indices through natural language conversations",
+      "documentation_url": "https://github.com/elastic/mcp-server-elasticsearch",
+      "repository_url": "https://github.com/elastic/mcp-server-elasticsearch",
+      "container_image": "http://quay.io/mcp-servers/mcp-server-elasticsearch"
+    },
+    {
+      "id": "edb-postgres-mcp",
+      "name": "Postgres MCP Pro",
+      "provider": "EnterpriseDB",
+      "description": "Allow AI models to provide intelligent assistance to manage and optimize PostgreSQL databases",
+      "documentation_url": "https://github.com/EnterpriseDB/postgres-mcp",
+      "repository_url": "https://github.com/EnterpriseDB/postgres-mcp",
+      "container_image": "http://quay.io/mcp-servers/edb-postgres-mcp"
+    },
+    {
+      "id": "gitlab-mcp-server",
+      "name": "GitLab MCP server",
+      "provider": "GitLab",
+      "description": "Enable AI tools to securely access GitLab project data, manage issues, and perform repository operations via OAuth 2.0",
+      "documentation_url": "https://docs.gitlab.com/user/gitlab_duo/model_context_protocol/mcp_server/",
+      "repository_url": null,
+      "container_image": null
+    },
+    {
+      "id": "cloud-run-mcp",
+      "name": "Cloud Run MCP server",
+      "provider": "Google",
+      "description": "Deploy code to Google Cloud Run",
+      "documentation_url": "https://github.com/GoogleCloudPlatform/cloud-run-mcp",
+      "repository_url": "https://github.com/GoogleCloudPlatform/cloud-run-mcp",
+      "container_image": "http://quay.io/mcp-servers/googlecloudplatform-cloud-run-mcp-1"
+    },
+    {
+      "id": "terraform-mcp-server",
+      "name": "Terraform MCP server",
+      "provider": "HashiCorp",
+      "description": "Gain real-time access to current Terraform provider documentation, modules, and policies from the Terraform registry",
+      "documentation_url": "https://developer.hashicorp.com/terraform/docs/tools/mcp-server",
+      "repository_url": null,
+      "container_image": "http://quay.io/mcp-servers/terraform-mcp-server"
+    },
+    {
+      "id": "jfrog-mcp-jfrog",
+      "name": "JFrog MCP Server",
+      "provider": "JFrog",
+      "description": "Enable repository management, build tracking, release lifecycle management, and more",
+      "documentation_url": "https://jfrog.com/help/r/jfrog-integrations-documentation/jfrog-mcp-server",
+      "repository_url": null,
+      "container_image": "http://quay.io/mcp-servers/jfrog-mcp-jfrog"
+    },
+    {
+      "id": "mariadb-mcp",
+      "name": "MCP MariaDB Server",
+      "provider": "MariaDB",
+      "description": "A standard interface for managing and querying MariaDB databases",
+      "documentation_url": "https://github.com/mariadb/mcp",
+      "repository_url": "https://github.com/mariadb/mcp",
+      "container_image": "http://quay.io/mcp-servers/mariadb-mcp"
+    },
+    {
+      "id": "azure-mcp-server",
+      "name": "Azure MCP Server",
+      "provider": "Microsoft",
+      "description": "Get access to key Azure services and tools like Azure Storage, Cosmos DB, the Azure CLI, and more",
+      "documentation_url": "https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/",
+      "repository_url": null,
+      "container_image": "http://quay.io/mcp-servers/azure-mcp-server"
+    },
+    {
+      "id": "azure-devops-mcp",
+      "name": "Azure DevOps MCP Server",
+      "provider": "Microsoft",
+      "description": "Interact with Azure DevOps services like repositories, work items, builds, releases, test plans, and code search",
+      "documentation_url": "https://learn.microsoft.com/en-us/azure/devops/mcp-server/mcp-server-overview",
+      "repository_url": null,
+      "container_image": "http://quay.io/mcp-servers/azure-devops-mcp"
+    },
+    {
+      "id": "mongodb-mcp-server",
+      "name": "MongoDB MCP Server",
+      "provider": "MongoDB",
+      "description": "Interact with MongoDB databases and MongoDB Atlas",
+      "documentation_url": "https://www.mongodb.com/docs/mcp-server/get-started/",
+      "repository_url": null,
+      "container_image": "http://quay.io/mcp-servers/mongodb-mcp-server"
+    },
+    {
+      "id": "mulesoft-mcp-server",
+      "name": "MuleSoft MCP Server",
+      "provider": "MuleSoft",
+      "description": "Facilitate interaction between large language models (LLMs) and the Mulesoft Anypoint Platform",
+      "documentation_url": "https://docs.mulesoft.com/mulesoft-mcp-server/",
+      "repository_url": null,
+      "container_image": "http://quay.io/mcp-servers/mulesoft-mcp-server"
+    },
+    {
+      "id": "prisma-airs-mcp",
+      "name": "Prisma AIRS MCP server",
+      "provider": "Palo Alto Networks",
+      "description": "Real-time AI threat protection for MCP clients, built with the Prisma AIRS AI Runtime API Intercept",
+      "documentation_url": "https://docs.paloaltonetworks.com/ai-runtime-security/activation-and-onboarding/prisma-airs-mcp-server-for-centralized-ai-agent-security",
+      "repository_url": null,
+      "container_image": "http://quay.io/mcp-servers/prisma-airs-mcp"
+    },
+    {
+      "id": "redis-mcp",
+      "name": "Redis MCP",
+      "provider": "Redis",
+      "description": "Enable AI-driven workflows to interact with structured and unstructured data in Redis",
+      "documentation_url": "https://redis.io/docs/latest/integrate/redis-mcp/",
+      "repository_url": null,
+      "container_image": "http://quay.io/mcp-servers/uns-mcp"
+    },
+    {
+      "id": "uns-mcp",
+      "name": "Unstructured API MCP Server",
+      "provider": "Unstructured",
+      "description": "Set up and interact with your unstructured data processing workflows in the Unstructured platform",
+      "documentation_url": "https://github.com/Unstructured-IO/UNS-MCP",
+      "repository_url": "https://github.com/Unstructured-IO/UNS-MCP",
+      "container_image": "http://quay.io/mcp-servers/uns-mcp"
+    },
+    {
+      "id": "yugabytedb-mcp-server",
+      "name": "YugabyteDB MCP Server",
+      "provider": "Yugabyte",
+      "description": "LLMs can interact directly with your YugabyteDB database",
+      "documentation_url": "https://github.com/yugabyte/yugabytedb-mcp-server",
+      "repository_url": "https://github.com/yugabyte/yugabytedb-mcp-server",
+      "container_image": "http://quay.io/mcp-servers/yugabytedb-mcp-server"
+    }
+  ]
+}

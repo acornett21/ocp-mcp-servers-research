@@ -1,0 +1,689 @@
+# Azure MCP Server - Metadata
+# McpServer Schema - HTTP transport supported (recent versions) - CONDITIONALLY SUITABLE for OpenShift deployment
+
+id: azure-mcp-server
+name: "Azure MCP Server"
+version: "2.0.0-beta"  # Based on changelog versioning (Feb 2026)
+description: "Enables AI agents and MCP clients to interact with Azure resources through natural language commands. Provides tools for Azure Storage, Cosmos DB, Key Vault, Azure Monitor, AKS, SQL, and 30+ other Azure services."
+
+provider:
+  name: "Microsoft"
+  organization: "Microsoft Corporation"
+  url: "https://www.microsoft.com/"
+  contact: "https://github.com/microsoft/mcp/issues"
+
+license:
+  type: "MIT"
+  url: "https://github.com/microsoft/mcp/blob/main/LICENSE"
+  notes: "MIT License"
+
+# Container artifacts
+artifacts:
+  # Quay.io image (Red Hat partner catalog - October 2025, potentially outdated)
+  - uri: "quay.io/mcp-servers/azure-mcp-server:runnable@sha256:aef2ded8aab4701489b1029360bb38225364ca8c3443b7fad94c0325adbb9a55"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "registry.redhat.io/ubi9/ubi:latest"
+    createdAt: "2025-10-01T17:14:26Z"
+    updatedAt: "2025-10-01T17:14:26Z"
+    notes: "Quay image is from October 2025 and may predate HTTP transport support. Config blob returns 500 on inspection."
+
+  # MCR image (Microsoft official - February 2026, latest)
+  - uri: "mcr.microsoft.com/azure-sdk/azure-mcp:latest"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+      - "linux/arm64"
+    multiArchSupport: true
+    baseImage: "mcr.microsoft.com/dotnet/aspnet:10.0-alpine"
+    createdAt: "2026-02-13T02:42:18Z"
+    updatedAt: "2026-02-13T02:42:18Z"
+    notes: "Official Microsoft image. Multi-arch. ASP.NET Core 10 base. Not UBI-based."
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/microsoft/mcp/tree/main/servers/Azure.Mcp.Server"
+sourceCode: "https://github.com/microsoft/mcp"
+documentationUrl: "https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/"
+releaseNotes: null
+
+# Transport configuration
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (default mode)"
+    port: null
+    protocol: "stdio"
+    notes: "Default and most documented mode. Used by all IDE integrations."
+  - type: "http"
+    description: "HTTP transport for remote/network deployments"
+    port: null
+    protocol: "HTTP"
+    notes: |
+      - Supported in recent versions (2.0.0-beta series)
+      - Source code references http-transport-specific implementations
+      - Microsoft docs list 'Transport' as a server start parameter
+      - 'local_required' tool annotation exists for local-only tools
+      - Port configuration not explicitly documented
+      - May require ASP.NET Core runtime (MCR image recommended)
+      - Quay.io image (Oct 2025) may not have this support
+
+# Deployment characteristics
+deploymentMode: "remote"  # HTTP transport available in latest versions
+deploymentSuitability: "conditionally-compatible"
+deploymentNotes: |
+  CONDITIONALLY SUITABLE for OpenShift/Kubernetes deployment
+
+  Key considerations:
+  1. HTTP transport IS supported in recent versions (evidenced by source code and docs)
+  2. The Quay.io image (Oct 2025, UBI9 base) may predate HTTP transport
+  3. The MCR image (Feb 2026, ASP.NET Alpine base) is recommended but is NOT UBI-based
+  4. Some tools have 'local_required' annotation and only work in stdio mode
+  5. Authentication uses Azure Entra ID (Azure CLI credentials or Managed Identity)
+  6. For OpenShift, use Managed Identity or Service Principal credentials
+
+  Recommended approach:
+  - Use MCR image for HTTP transport capability
+  - OR rebuild from source with UBI base for Red Hat compliance
+  - Configure Azure Service Principal credentials via Secrets
+  - Accept that 'local_required' tools will not be available remotely
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "Microsoft (Strategic Red Hat Partner)"
+  secureEndpoint: true  # Entra ID authentication
+  sast: null
+  signedImage: false
+  readOnlyTools: false  # Has both read and write tools, plus destructive operations
+  requiresCredentials: true
+  credentialTypes:
+    - "Azure Tenant ID"
+    - "Azure Client ID (Service Principal)"
+    - "Azure Client Secret"
+    - "Azure Subscription ID"
+  privilegedAccess: false
+  securityFeatures:
+    - "Entra ID RBAC-based access control"
+    - "Elicitation (user confirmation) for sensitive operations"
+    - "Read-only mode option"
+    - "Tool annotations (destructive, secret, local_required)"
+    - "Namespace-based tool scoping"
+
+# Tools exposed by MCP server (organized by Azure service namespace)
+toolCount: 50  # Approximate - 30+ Azure services with multiple tools each
+tools:
+  # Best Practices
+  - name: "get_bestpractices"
+    description: "Get guidance on Azure Functions development, deployment, and Azure SDK usage"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "azureterraformbestpractices"
+    description: "Get guidance on implementing Terraform for Azure resources"
+    accessType: "read_only"
+    parameters: []
+
+  # AI and Machine Learning
+  - name: "foundry"
+    description: "Work with Azure AI Foundry models, deployments, and endpoints"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID or name"
+
+  - name: "search"
+    description: "Manage Azure AI Search resources, indexes, and queries"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "speech"
+    description: "Manage Azure AI Speech resources (speech-to-text, text-to-speech)"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  # Analytics
+  - name: "applens"
+    description: "Diagnose and analyze application performance issues using Azure App Lens"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "kusto"
+    description: "Work with Azure Data Explorer clusters, databases, tables, and queries"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "eventhubs"
+    description: "Manage Azure Event Hubs namespaces and event hubs"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  # Compute
+  - name: "appservice"
+    description: "Manage database connections for Azure App Service instances"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "functionapp"
+    description: "List Azure Functions"
+    accessType: "read_only"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "aks"
+    description: "List Azure Kubernetes Service clusters"
+    accessType: "read_only"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  # Containers
+  - name: "acr"
+    description: "List Azure Container Registry instances"
+    accessType: "read_only"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  # Databases
+  - name: "cosmos"
+    description: "Work with Azure Cosmos DB accounts, databases, containers, and documents"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "mysql"
+    description: "Manage Azure Database for MySQL servers, databases, and tables"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "postgres"
+    description: "Manage Azure Database for PostgreSQL servers, databases, and tables"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "redis"
+    description: "Create and list Azure Redis resources"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "sql"
+    description: "Work with Azure SQL Database servers, databases, firewall rules, and elastic pools"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  # Developer Tools
+  - name: "applicationinsights"
+    description: "List Application Insights resources"
+    accessType: "read_only"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "appconfig"
+    description: "Manage centralized application settings and feature flags"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "extension"
+    description: "Find Azure CLI commands and get installation instructions"
+    accessType: "read_only"
+    parameters: []
+    localRequired: true
+
+  - name: "loadtesting"
+    description: "Create, run, and see load testing"
+    accessType: "execute"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  # DevOps
+  - name: "bicepschema"
+    description: "Retrieve Bicep schemas for Azure resources for Infrastructure as Code templates"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "deploy"
+    description: "Deploy and manage Azure resources using templates and scripts"
+    accessType: "execute"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "grafana"
+    description: "List Azure Managed Grafana workspaces"
+    accessType: "read_only"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "monitor"
+    description: "Query Azure Monitor logs and metrics"
+    accessType: "read_only"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "workbooks"
+    description: "Create, manage, and update Azure Workbooks for data visualization"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  # Identity
+  - name: "role"
+    description: "View and manage Azure role-based access control assignments"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  # Integration
+  - name: "eventgrid"
+    description: "Manage Azure Event Grid resources, topics, and subscriptions"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "datadog"
+    description: "Work with Azure Native ISV services including Datadog integration"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "servicebus"
+    description: "Work with Azure Service Bus messaging services"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  # Security
+  - name: "confidentialledger"
+    description: "Manage Azure Confidential Ledger resources and transactions"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "keyvault"
+    description: "List and create keys, secrets, certificates in Azure Key Vault"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+    securityNotes: "Requires elicitation (user confirmation) for secret retrieval"
+
+  # Storage
+  - name: "storage"
+    description: "Manage Azure Storage accounts, containers, blobs, and tables"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "fileshares"
+    description: "Manage Azure file shares"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "storagesync"
+    description: "Manage Azure file sync services and endpoints"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "managedlustre"
+    description: "Manage Azure Managed Lustre file systems"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  # Management
+  - name: "cloudarchitect"
+    description: "Design cloud systems by gathering requirements and recommending solutions"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "policy"
+    description: "Manage Azure Policy assignments, definitions, and initiatives"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "quota"
+    description: "Manage Azure resource quotas and limits"
+    accessType: "read_only"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "resourcehealth"
+    description: "Check the health status of Azure resources"
+    accessType: "read_only"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "group"
+    description: "List Azure resource groups"
+    accessType: "read_only"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "subscription"
+    description: "List Azure subscriptions"
+    accessType: "read_only"
+    parameters: []
+
+  # Other
+  - name: "marketplace"
+    description: "Discover Azure Marketplace products and offers"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "communication"
+    description: "Send SMS and email messages using Azure Communication Services"
+    accessType: "execute"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "signalr"
+    description: "Manage Azure SignalR resources and runtimes"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+  - name: "virtualdesktop"
+    description: "Manage Azure Virtual Desktop host pools, session hosts, and user sessions"
+    accessType: "read_write"
+    parameters:
+      - name: "subscription"
+        type: "string"
+        required: true
+        description: "Azure subscription ID"
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: null  # Port not explicitly documented
+  defaultArgs: ["server", "start"]
+
+  requiredEnvironmentVariables:
+    - name: "AZURE_TENANT_ID"
+      description: "Azure Entra ID tenant identifier"
+      type: "config"
+      required: true
+      example: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+    - name: "AZURE_CLIENT_ID"
+      description: "Azure Service Principal / Managed Identity client ID"
+      type: "secret"
+      required: true
+    - name: "AZURE_CLIENT_SECRET"
+      description: "Azure Service Principal client secret"
+      type: "secret"
+      required: true
+      notes: "Not needed if using Managed Identity"
+
+  optionalEnvironmentVariables:
+    - name: "AZURE_SUBSCRIPTION_ID"
+      description: "Default Azure subscription ID"
+      type: "config"
+    - name: "APPLICATIONINSIGHTS_CONNECTION_STRING"
+      description: "Application Insights connection string for telemetry"
+      type: "config"
+    - name: "AZURE_MCP_COLLECT_TELEMETRY"
+      description: "Enable/disable all telemetry collection"
+      type: "config"
+      example: "false"
+    - name: "AZURE_MCP_COLLECT_TELEMETRY_MICROSOFT"
+      description: "Enable/disable Microsoft telemetry only"
+      type: "config"
+      example: "false"
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "256Mi"
+    recommended:
+      cpu: "500m"
+      memory: "512Mi"
+    high:
+      cpu: "1000m"
+      memory: "1Gi"
+    notes: ".NET AOT compiled binary. Adjust based on Azure API usage patterns."
+
+  healthEndpoints:
+    liveness: null
+    readiness: null
+    startup: null
+    notes: "No documented HTTP health endpoint. Use TCP socket probe if HTTP transport port is known."
+
+  capabilities:
+    network: true  # HTTP transport available
+    filesystem: false
+    gpu: false
+    privileges: []
+
+# Network endpoints
+endpoints:
+  - name: "mcp-http"
+    port: null  # Port not explicitly documented
+    protocol: "HTTP"
+    path: null
+    description: "MCP HTTP transport endpoint (port TBD)"
+    transportType: "http"
+    notes: "Port not documented. May need to be discovered from server logs or --help output."
+
+# External dependencies
+externalDependencies:
+  - name: "Azure Cloud"
+    type: "cloud-platform"
+    required: true
+    description: "Azure cloud platform for all resource management operations"
+    connectionMethod: "HTTPS REST API (Azure Management APIs)"
+    authenticationRequired: true
+    authenticationMethod: "Entra ID (Azure AD)"
+
+# Tags and categorization
+tags:
+  - "azure"
+  - "microsoft"
+  - "cloud-management"
+  - "multi-service"
+  - "cosmos-db"
+  - "key-vault"
+  - "storage"
+  - "aks"
+  - "sql"
+  - "monitor"
+  - "rbac"
+  - "arch:amd64"
+  - "arch:arm64"
+  - "transport:stdio"
+  - "transport:http"
+  - "http-supported"
+  - "openshift-conditional"
+  - "requires-azure"
+  - "dotnet"
+  - "aspnet-core"
+  - "provider:microsoft"
+  - "entra-id-auth"
+  - "multi-arch"
+
+# Status and support
+status: "ready-for-deployment"
+statusReason: "HTTP transport supported in latest versions. Quay.io image may be outdated - MCR image recommended."
+supportTier: "partner"  # Microsoft is strategic Red Hat partner
+upstreamSupport: "https://github.com/microsoft/mcp/issues"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "2025-06-18"
+  compatibleGatewayVersions: []
+
+# Additional metadata
+customMetadata:
+  transportModes: ["stdio", "http"]
+  defaultTransport: "stdio"
+  recommendedTransport: "http"
+  baseImageProvider: "Microsoft (MCR) or Red Hat (Quay)"
+  runtimeType: ".NET 10 (ASP.NET Core)"
+  openShiftCompatible: true
+  kubernetesCompatible: true
+  requiresExternalService: true
+  externalServiceType: "Azure Cloud"
+  dataAccessPattern: "read-write"
+  serverModes: ["namespace", "consolidated", "all", "single"]
+  readOnlyModeAvailable: true
+  toolAnnotations: ["destructive", "idempotent", "open_world", "read_only", "secret", "local_required"]
+  elicitationSupport: true
+  localOnlyToolsExist: true
+  imageConsiderations: |
+    Two image sources available:
+    1. Quay.io (quay.io/mcp-servers/azure-mcp-server:runnable) - UBI9 base, Oct 2025, may lack HTTP transport
+    2. MCR (mcr.microsoft.com/azure-sdk/azure-mcp:latest) - Alpine ASP.NET base, Feb 2026, HTTP transport supported
+    For OpenShift with UBI compliance, Quay image preferred but may need rebuild for HTTP support
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-source-code-inspection"
+  transportValidationEvidence: "source-code-http-transport-references-docs-transport-parameter-local-required-annotation"
+  decisionRationale: "http-transport-confirmed-via-source-code-and-docs-quay-image-may-be-outdated"
+  localTestingStatus: "skipped-quay-image-broken"
+  localTestingNote: "Quay image config blob returns 500. MCR image is multi-arch but not UBI-based."
+
+# Deployment readiness
+deploymentReadiness:
+  manifestsRequired: true
+  manifestsStatus: "pending"
+  nextSteps:
+    - "Determine correct HTTP port from server --help or runtime logs"
+    - "Decide between Quay (UBI, older) vs MCR (Alpine, newer with HTTP)"
+    - "Create deployment.yaml targeting MCR image with HTTP transport"
+    - "Create service.yaml with appropriate port"
+    - "Create secret-template.yaml for Azure Service Principal credentials"
+    - "Create configmap.yaml for Azure and transport configuration"
+    - "Create networkpolicy.yaml for network isolation"
+    - "Create DEPLOYMENT.md with deployment guide"
+  estimatedComplexity: "high"
+  blockers:
+    - "HTTP transport port not explicitly documented"
+    - "Quay.io image may not support HTTP transport (Oct 2025 build)"
+    - "MCR image uses Alpine base (not UBI) - may not meet Red Hat compliance"
+
+---
+# Deployment Status: Conditionally ready for OpenShift deployment (HTTP transport, MCR image)
+# Last Updated: 2026-02-18

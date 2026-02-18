@@ -1,0 +1,114 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: prisma-airs-mcp
+  namespace: mcp-servers
+  labels:
+    app: prisma-airs-mcp
+    app.kubernetes.io/name: prisma-airs-mcp
+    app.kubernetes.io/component: network-policy
+    provider: palo-alto-networks
+spec:
+  podSelector:
+    matchLabels:
+      app: prisma-airs-mcp
+
+  policyTypes:
+  - Ingress
+  - Egress
+
+  # =============================================================================
+  # Ingress Rules - Who can connect to this MCP relay
+  # =============================================================================
+  ingress:
+  # Allow traffic from pods in the same namespace (mcp-servers)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-servers
+    ports:
+    - protocol: TCP
+      port: 8000
+
+  # Allow traffic from OpenShift AI namespace
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          opendatahub.io/dashboard: "true"
+    ports:
+    - protocol: TCP
+      port: 8000
+
+  # Allow traffic from MCP Gateway namespace (if deployed separately)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-gateway
+    ports:
+    - protocol: TCP
+      port: 8000
+
+  # =============================================================================
+  # Egress Rules - Where this MCP relay can connect
+  # =============================================================================
+  egress:
+  # CRITICAL: Allow DNS resolution with empty namespaceSelector
+  # DO NOT use matchLabels: name: openshift-dns - it will break DNS
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+
+  # Allow HTTPS to Prisma AIRS API
+  # Required for threat detection scanning
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 443
+
+  # Allow connection to downstream MCP servers in same namespace
+  # Adjust ports based on downstream server configurations
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-servers
+    ports:
+    - protocol: TCP
+      port: 8080  # Common MCP server port
+    - protocol: TCP
+      port: 8000  # Alternative MCP server port
+    - protocol: TCP
+      port: 3000  # Alternative MCP server port
+
+---
+# =============================================================================
+# NetworkPolicy Notes
+# =============================================================================
+#
+# DNS Resolution Fix:
+# - MUST use `namespaceSelector: {}` (empty) for DNS egress
+# - DO NOT use `matchLabels: name: openshift-dns` - it will fail
+#
+# Prisma AIRS API Access:
+# - Port 443 (HTTPS) required for Prisma AIRS threat detection API
+# - Covers all regional endpoints (US, EU, IN, SG)
+#
+# Downstream MCP Servers:
+# - The relay needs to connect to downstream MCP servers for proxying
+# - Adjust egress rules based on actual downstream server locations and ports
+# - If downstream servers are in different namespaces, add appropriate rules
+#
+# Example for downstream servers in different namespace:
+#   - to:
+#     - namespaceSelector:
+#         matchLabels:
+#           name: other-namespace
+#     ports:
+#     - protocol: TCP
+#       port: 8080
+#
+# =============================================================================

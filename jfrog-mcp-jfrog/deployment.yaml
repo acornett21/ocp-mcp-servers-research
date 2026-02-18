@@ -1,0 +1,158 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: jfrog-mcp-jfrog
+  namespace: mcp-servers
+  labels:
+    app: jfrog-mcp-jfrog
+    app.kubernetes.io/name: jfrog-mcp-jfrog
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: jfrog
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: jfrog-mcp-jfrog
+  template:
+    metadata:
+      labels:
+        app: jfrog-mcp-jfrog
+        app.kubernetes.io/name: jfrog-mcp-jfrog
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: jfrog
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (single-arch image)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: jfrog-mcp-jfrog
+        image: quay.io/mcp-servers/jfrog-mcp-jfrog:runnable@sha256:f46eb6fbda9e644c41ec0e1b3190c8e08522aa7aa66a39a4e6a2875d57f7b707
+        imagePullPolicy: IfNotPresent
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false  # Node.js may need writable filesystem
+          runAsNonRoot: true
+
+        # Port for SSE transport (matches Dockerfile EXPOSE 8080)
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+
+        # Environment variables from Secret (JFrog credentials)
+        env:
+        - name: JFROG_ACCESS_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: jfrog-mcp-jfrog-credentials
+              key: jfrog-access-token
+
+        # Environment variables from ConfigMap (non-sensitive config)
+        - name: JFROG_URL
+          valueFrom:
+            configMapKeyRef:
+              name: jfrog-mcp-jfrog-config
+              key: jfrog-url
+        - name: TRANSPORT
+          valueFrom:
+            configMapKeyRef:
+              name: jfrog-mcp-jfrog-config
+              key: transport
+        - name: PORT
+          valueFrom:
+            configMapKeyRef:
+              name: jfrog-mcp-jfrog-config
+              key: port
+        - name: CORS_ORIGIN
+          valueFrom:
+            configMapKeyRef:
+              name: jfrog-mcp-jfrog-config
+              key: cors-origin
+              optional: true
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: jfrog-mcp-jfrog-config
+              key: log-level
+              optional: true
+        - name: MAX_RECONNECT_ATTEMPTS
+          valueFrom:
+            configMapKeyRef:
+              name: jfrog-mcp-jfrog-config
+              key: max-reconnect-attempts
+              optional: true
+        - name: RECONNECT_DELAY_MS
+          valueFrom:
+            configMapKeyRef:
+              name: jfrog-mcp-jfrog-config
+              key: reconnect-delay-ms
+              optional: true
+
+        # Resource limits and requests (recommended tier)
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+
+        # Liveness probe (HTTP GET on /health endpoint)
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (HTTP GET on /health endpoint)
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (allow time for Node.js initialization)
+        startupProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 12  # 60 seconds total (12 * 5s)
+          successThreshold: 1
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dynatrace-mcp-config
+  namespace: mcp-servers
+  labels:
+    app: dynatrace-mcp
+    app.kubernetes.io/name: dynatrace-mcp
+    app.kubernetes.io/component: configuration
+    provider: dynatrace
+data:
+  # =============================================================================
+  # Dynatrace Environment Configuration (Non-Sensitive)
+  # =============================================================================
+
+  # Dynatrace Platform URL (REQUIRED)
+  # Format: https://<environment-id>.apps.dynatrace.com
+  # Or for Managed: https://<your-domain>/e/<environment-id>
+  dt-environment: "https://YOUR_ENVIRONMENT_ID.apps.dynatrace.com"
+
+  # =============================================================================
+  # Query Budget Configuration
+  # =============================================================================
+
+  # Session Grail query budget limit in GB (default: 1000)
+  # DQL queries consume Grail resources billed by GB scanned
+  # 80% warning threshold is enforced automatically
+  dt-grail-query-budget-gb: "1000"
+
+  # =============================================================================
+  # Proxy Configuration (Optional)
+  # =============================================================================
+  # Uncomment and configure if behind a corporate proxy
+
+  # HTTPS proxy URL
+  # https-proxy: "http://proxy.example.com:8080"
+
+  # HTTP proxy URL
+  # http-proxy: "http://proxy.example.com:8080"
+
+  # Hosts to exclude from proxy routing (comma-separated)
+  # no-proxy: "localhost,127.0.0.1,.cluster.local,.svc"

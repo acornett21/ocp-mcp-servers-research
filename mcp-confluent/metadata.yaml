@@ -1,0 +1,762 @@
+# Confluent Kafka MCP Server - Metadata
+# McpServer Schema - HTTP/SSE transport supported - SUITABLE for OpenShift deployment
+
+id: mcp-confluent
+name: "Confluent Kafka MCP Server"
+version: "1.0.0"  # Based on image build date 2025-10-01
+description: "Interact with Confluent Kafka and Confluent Cloud REST APIs. Enables AI assistants to manage Kafka topics, connectors, Flink SQL statements, Schema Registry, and Tableflow resources through natural language."
+
+provider:
+  name: "Confluent"
+  organization: "Confluent, Inc."
+  url: "https://www.confluent.io/"
+  contact: "https://github.com/confluentinc/mcp-confluent/issues"
+
+license:
+  type: "Unknown"
+  url: null
+  notes: "License not specified in repository"
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/mcp-confluent:10-2-2025@sha256:314b69a43629a68c5075e33b05949f6c2d21eaa0534aa8e169c98940fa86aba4"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "registry.redhat.io/ubi9/nodejs-20"
+    createdAt: "2025-10-01T15:37:55Z"
+    updatedAt: "2025-10-01T15:37:55Z"
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/confluentinc/mcp-confluent"
+sourceCode: "https://github.com/confluentinc/mcp-confluent"
+documentationUrl: "https://github.com/confluentinc/mcp-confluent"
+releaseNotes: null
+
+# Transport configuration - HTTP and SSE supported
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (default mode)"
+    port: null
+    protocol: "stdio"
+    notes: "Default mode for local integrations"
+  - type: "http"
+    description: "HTTP server for network deployments"
+    port: 8080
+    protocol: "HTTP/1.1"
+    notes: |
+      - Enable via --transport http flag or MCP_TRANSPORT=http
+      - Default endpoint path: /mcp
+      - Requires MCP_API_KEY for authentication (unless MCP_AUTH_DISABLED=true)
+      - Default bind: 127.0.0.1 (must set HTTP_HOST=0.0.0.0 for container)
+      - **RECOMMENDED for OpenShift deployment**
+  - type: "sse"
+    description: "Server-Sent Events transport"
+    port: 8080
+    protocol: "SSE"
+    notes: |
+      - Enable via --transport sse flag
+      - SSE endpoint: /sse, message endpoint: /messages
+      - Requires MCP_API_KEY for authentication
+      - Shared port with HTTP transport
+
+# Deployment characteristics
+deploymentMode: "remote"  # Can be deployed remotely via HTTP/SSE transport
+deploymentSuitability: "openshift-compatible"
+deploymentNotes: |
+  SUITABLE for OpenShift/Kubernetes remote deployment
+
+  Supported deployment methods:
+  - OpenShift/Kubernetes with HTTP transport (RECOMMENDED)
+  - OpenShift/Kubernetes with SSE transport
+  - Local execution via stdio (development/testing)
+
+  HTTP Transport Configuration:
+  - Set HTTP_HOST=0.0.0.0 to bind to all interfaces (required for container)
+  - Set HTTP_PORT to desired port (default: 8080)
+  - Set MCP_API_KEY for authentication
+  - Set MCP_ALLOWED_HOSTS to include service hostname
+  - Configure Confluent Cloud credentials via Secrets
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "Confluent (Strategic Red Hat Partner)"
+  secureEndpoint: true  # HTTP/SSE with API key authentication
+  sast: null  # Unknown if SAST scanning performed
+  signedImage: false
+  readOnlyTools: false  # Includes read_write and execute tools (create/delete topics, produce messages, etc.)
+  requiresCredentials: true
+  credentialTypes:
+    - "Confluent Cloud API Key/Secret"
+    - "Kafka API Key/Secret"
+    - "Flink API Key/Secret"
+    - "Schema Registry API Key/Secret"
+    - "Tableflow API Key/Secret"
+    - "MCP API Key (for HTTP/SSE auth)"
+  privilegedAccess: false
+
+# Tools exposed by MCP server
+toolCount: 46
+tools:
+  # Kafka Topic Management
+  - name: "list-topics"
+    description: "Enumerate all topics in the Kafka cluster"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "create-topics"
+    description: "Provision one or more Kafka topics"
+    accessType: "read_write"
+    parameters:
+      - name: "topics"
+        type: "array"
+        required: true
+        description: "Topic names and configurations to create"
+
+  - name: "delete-topics"
+    description: "Remove specified topics"
+    accessType: "read_write"
+    parameters:
+      - name: "topics"
+        type: "array"
+        required: true
+        description: "Topic names to delete"
+
+  - name: "search-topics-by-name"
+    description: "Find topics matching a name pattern"
+    accessType: "read_only"
+    parameters:
+      - name: "filter"
+        type: "string"
+        required: true
+        description: "Topic name filter pattern"
+
+  - name: "get-topic-config"
+    description: "Retrieve configuration settings for a specific topic"
+    accessType: "read_only"
+    parameters:
+      - name: "topic"
+        type: "string"
+        required: true
+        description: "Topic name"
+
+  - name: "alter-topic-config"
+    description: "Alter topic configuration in Confluent Cloud"
+    accessType: "read_write"
+    parameters:
+      - name: "topic"
+        type: "string"
+        required: true
+        description: "Topic name"
+      - name: "config"
+        type: "object"
+        required: true
+        description: "Configuration parameters to alter"
+
+  # Message Operations
+  - name: "produce-message"
+    description: "Produce records to a Kafka topic. Supports Schema Registry serialization (AVRO, JSON, PROTOBUF)"
+    accessType: "read_write"
+    parameters:
+      - name: "topic"
+        type: "string"
+        required: true
+        description: "Target topic name"
+      - name: "message"
+        type: "object"
+        required: true
+        description: "Message content"
+
+  - name: "consume-messages"
+    description: "Consume messages from one or more Kafka topics. Supports automatic deserialization of Schema Registry encoded messages"
+    accessType: "read_only"
+    parameters:
+      - name: "topics"
+        type: "array"
+        required: true
+        description: "Topic names to consume from"
+
+  # Tag Management
+  - name: "list-tags"
+    description: "Retrieve all tag definitions from Schema Registry"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "create-topic-tags"
+    description: "Define new tags in Confluent Cloud"
+    accessType: "read_write"
+    parameters:
+      - name: "tags"
+        type: "array"
+        required: true
+        description: "Tag names and descriptions"
+
+  - name: "delete-tag"
+    description: "Remove a tag definition"
+    accessType: "read_write"
+    parameters:
+      - name: "tag"
+        type: "string"
+        required: true
+        description: "Tag identifier"
+
+  - name: "add-tags-to-topic"
+    description: "Assign existing tags to topics"
+    accessType: "read_write"
+    parameters:
+      - name: "topic"
+        type: "string"
+        required: true
+        description: "Topic name"
+      - name: "tags"
+        type: "array"
+        required: true
+        description: "Tag names to assign"
+
+  - name: "search-topics-by-tag"
+    description: "Find topics with specified tags"
+    accessType: "read_only"
+    parameters:
+      - name: "tag"
+        type: "string"
+        required: true
+        description: "Tag name to search"
+
+  - name: "remove-tag-from-entity"
+    description: "Unassign tags from topics"
+    accessType: "read_write"
+    parameters:
+      - name: "entity"
+        type: "string"
+        required: true
+        description: "Entity identifier"
+      - name: "tag"
+        type: "string"
+        required: true
+        description: "Tag name to remove"
+
+  # Flink SQL Management
+  - name: "create-flink-statement"
+    description: "Create and execute a Flink SQL statement"
+    accessType: "execute"
+    parameters:
+      - name: "sql"
+        type: "string"
+        required: true
+        description: "SQL query text"
+
+  - name: "list-flink-statements"
+    description: "Retrieve a sorted, filtered, paginated list of all Flink SQL statements"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "read-flink-statement"
+    description: "Retrieve Flink statement results with pagination"
+    accessType: "read_only"
+    parameters:
+      - name: "statementId"
+        type: "string"
+        required: true
+        description: "Statement ID"
+
+  - name: "delete-flink-statements"
+    description: "Remove a Flink SQL statement"
+    accessType: "read_write"
+    parameters:
+      - name: "statementId"
+        type: "string"
+        required: true
+        description: "Statement ID"
+
+  # Flink Catalog & Schema Inspection
+  - name: "list-flink-catalogs"
+    description: "List catalogs via INFORMATION_SCHEMA"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "list-flink-databases"
+    description: "List databases (schemas) in a Flink catalog via INFORMATION_SCHEMA.SCHEMATA"
+    accessType: "read_only"
+    parameters:
+      - name: "catalog"
+        type: "string"
+        required: true
+        description: "Catalog name"
+
+  - name: "list-flink-tables"
+    description: "Enumerate tables within a Flink database"
+    accessType: "read_only"
+    parameters:
+      - name: "catalog"
+        type: "string"
+        required: true
+        description: "Catalog name"
+      - name: "database"
+        type: "string"
+        required: true
+        description: "Database name"
+
+  - name: "describe-flink-table"
+    description: "Get full table schema including $rowtime, types, nullability"
+    accessType: "read_only"
+    parameters:
+      - name: "table"
+        type: "string"
+        required: true
+        description: "Table identifier"
+
+  - name: "get-flink-table-info"
+    description: "Get table metadata (watermarks, distribution)"
+    accessType: "read_only"
+    parameters:
+      - name: "table"
+        type: "string"
+        required: true
+        description: "Table identifier"
+
+  # Flink Statement Diagnostics
+  - name: "get-flink-statement-exceptions"
+    description: "Retrieve the 10 most recent exceptions for a Flink SQL statement"
+    accessType: "read_only"
+    parameters:
+      - name: "statementId"
+        type: "string"
+        required: true
+        description: "Statement ID"
+
+  - name: "check-flink-statement-health"
+    description: "Perform an aggregate health check for a Flink SQL statement"
+    accessType: "read_only"
+    parameters:
+      - name: "statementId"
+        type: "string"
+        required: true
+        description: "Statement ID"
+
+  - name: "detect-flink-statement-issues"
+    description: "Detect issues for a Flink SQL statement by analyzing status, exceptions, and metrics"
+    accessType: "read_only"
+    parameters:
+      - name: "statementId"
+        type: "string"
+        required: true
+        description: "Statement ID"
+
+  - name: "get-flink-statement-profile"
+    description: "Get Query Profiler data with task graph, metrics, and automated issue detection"
+    accessType: "read_only"
+    parameters:
+      - name: "statementId"
+        type: "string"
+        required: true
+        description: "Statement ID"
+
+  # Connector Management
+  - name: "list-connectors"
+    description: "Retrieve a list of active connector names"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "read-connector"
+    description: "Get information about a specific connector"
+    accessType: "read_only"
+    parameters:
+      - name: "connector"
+        type: "string"
+        required: true
+        description: "Connector name"
+
+  - name: "create-connector"
+    description: "Create a new connector with configuration"
+    accessType: "read_write"
+    parameters:
+      - name: "config"
+        type: "object"
+        required: true
+        description: "Connector configuration"
+
+  - name: "delete-connector"
+    description: "Delete an existing connector"
+    accessType: "read_write"
+    parameters:
+      - name: "connector"
+        type: "string"
+        required: true
+        description: "Connector name"
+
+  # Schema Registry
+  - name: "list-schemas"
+    description: "Enumerate all schemas in the Schema Registry"
+    accessType: "read_only"
+    parameters: []
+
+  # Infrastructure
+  - name: "list-clusters"
+    description: "Get all clusters in the Confluent Cloud environment"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "list-environments"
+    description: "Get all environments in Confluent Cloud with pagination support"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "read-environment"
+    description: "Get details of a specific environment by ID"
+    accessType: "read_only"
+    parameters:
+      - name: "environmentId"
+        type: "string"
+        required: true
+        description: "Environment ID"
+
+  # Tableflow Topics
+  - name: "create-tableflow-topic"
+    description: "Provision a tableflow-enabled topic"
+    accessType: "read_write"
+    parameters:
+      - name: "config"
+        type: "object"
+        required: true
+        description: "Topic configuration"
+
+  - name: "list-tableflow-topics"
+    description: "Retrieve a sorted, filtered, paginated list of all tableflow topics"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "read-tableflow-topic"
+    description: "Retrieve tableflow topic details"
+    accessType: "read_only"
+    parameters:
+      - name: "topicId"
+        type: "string"
+        required: true
+        description: "Topic ID"
+
+  - name: "update-tableflow-topic"
+    description: "Modify tableflow topic configuration"
+    accessType: "read_write"
+    parameters:
+      - name: "topicId"
+        type: "string"
+        required: true
+        description: "Topic ID"
+      - name: "config"
+        type: "object"
+        required: true
+        description: "Updated configuration"
+
+  - name: "delete-tableflow-topic"
+    description: "Remove a tableflow topic"
+    accessType: "read_write"
+    parameters:
+      - name: "topicId"
+        type: "string"
+        required: true
+        description: "Topic ID"
+
+  - name: "list-tableflow-regions"
+    description: "Retrieve a sorted, filtered, paginated list of all tableflow regions"
+    accessType: "read_only"
+    parameters: []
+
+  # Tableflow Catalog Integration
+  - name: "create-tableflow-catalog-integration"
+    description: "Establish a catalog integration connection"
+    accessType: "read_write"
+    parameters:
+      - name: "config"
+        type: "object"
+        required: true
+        description: "Catalog configuration"
+
+  - name: "list-tableflow-catalog-integrations"
+    description: "Retrieve a sorted, filtered, paginated list of all catalog integrations"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "read-tableflow-catalog-integration"
+    description: "Retrieve catalog integration details"
+    accessType: "read_only"
+    parameters:
+      - name: "integrationId"
+        type: "string"
+        required: true
+        description: "Integration ID"
+
+  - name: "update-tableflow-catalog-integration"
+    description: "Modify catalog integration settings"
+    accessType: "read_write"
+    parameters:
+      - name: "integrationId"
+        type: "string"
+        required: true
+        description: "Integration ID"
+      - name: "config"
+        type: "object"
+        required: true
+        description: "Updated configuration"
+
+  - name: "delete-tableflow-catalog-integration"
+    description: "Delete a tableflow catalog integration"
+    accessType: "read_write"
+    parameters:
+      - name: "integrationId"
+        type: "string"
+        required: true
+        description: "Integration ID"
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: 8080
+  defaultArgs: ["--transport", "http,sse"]
+
+  requiredEnvironmentVariables:
+    - name: "HTTP_HOST"
+      description: "Host to bind for HTTP transport. Must be 0.0.0.0 for container deployment"
+      type: "config"
+      required: true
+      example: "0.0.0.0"
+      notes: "Defaults to 127.0.0.1 which will NOT work in containers"
+    - name: "HTTP_PORT"
+      description: "Port for HTTP transport"
+      type: "config"
+      required: true
+      example: "8080"
+    - name: "MCP_API_KEY"
+      description: "API key for HTTP/SSE authentication. Generate using --generate-key"
+      type: "secret"
+      required: true
+      notes: "Required when HTTP/SSE transport is enabled (default). 64-character key."
+    - name: "CONFLUENT_CLOUD_API_KEY"
+      description: "Master API key for Confluent Cloud platform administration"
+      type: "secret"
+      required: true
+    - name: "CONFLUENT_CLOUD_API_SECRET"
+      description: "Master API secret paired with CONFLUENT_CLOUD_API_KEY"
+      type: "secret"
+      required: true
+
+  optionalEnvironmentVariables:
+    - name: "MCP_AUTH_DISABLED"
+      description: "Disable authentication for HTTP/SSE transports (development only)"
+      type: "config"
+      example: "false"
+      notes: "WARNING: Only use in development environments"
+    - name: "MCP_ALLOWED_HOSTS"
+      description: "Comma-separated list of allowed Host header values for DNS rebinding protection"
+      type: "config"
+      example: "localhost,127.0.0.1"
+    - name: "HTTP_MCP_ENDPOINT_PATH"
+      description: "HTTP endpoint path for MCP"
+      type: "config"
+      example: "/mcp"
+    - name: "SSE_MCP_ENDPOINT_PATH"
+      description: "SSE endpoint path for establishing connections"
+      type: "config"
+      example: "/sse"
+    - name: "SSE_MCP_MESSAGE_ENDPOINT_PATH"
+      description: "SSE message endpoint path"
+      type: "config"
+      example: "/messages"
+    - name: "LOG_LEVEL"
+      description: "Log level for application logging (trace, debug, info, warn, error, fatal)"
+      type: "config"
+      example: "info"
+    - name: "BOOTSTRAP_SERVERS"
+      description: "List of Kafka broker addresses in the format host1:port1,host2:port2"
+      type: "config"
+    - name: "KAFKA_API_KEY"
+      description: "Authentication credential (username) for Kafka cluster"
+      type: "secret"
+    - name: "KAFKA_API_SECRET"
+      description: "Authentication credential (password) for Kafka cluster"
+      type: "secret"
+    - name: "KAFKA_CLUSTER_ID"
+      description: "Unique identifier for the Kafka cluster within Confluent Cloud"
+      type: "config"
+    - name: "KAFKA_ENV_ID"
+      description: "Environment identifier for Kafka cluster (must start with 'env-' prefix)"
+      type: "config"
+    - name: "KAFKA_REST_ENDPOINT"
+      description: "REST API endpoint for Kafka cluster management"
+      type: "config"
+    - name: "CONFLUENT_CLOUD_REST_ENDPOINT"
+      description: "Base URL for Confluent Cloud REST API services"
+      type: "config"
+    - name: "FLINK_API_KEY"
+      description: "Authentication key for Confluent Cloud Flink services"
+      type: "secret"
+    - name: "FLINK_API_SECRET"
+      description: "Secret token for Flink services"
+      type: "secret"
+    - name: "FLINK_ENV_ID"
+      description: "Unique identifier for the Flink environment (must start with 'env-' prefix)"
+      type: "config"
+    - name: "FLINK_ORG_ID"
+      description: "Organization identifier within Confluent Cloud for Flink"
+      type: "config"
+    - name: "FLINK_ENV_NAME"
+      description: "Human-readable name for the Flink environment"
+      type: "config"
+    - name: "FLINK_DATABASE_NAME"
+      description: "Name of the associated Kafka cluster used as database reference in Flink SQL"
+      type: "config"
+    - name: "FLINK_COMPUTE_POOL_ID"
+      description: "Unique identifier for Flink compute pool (must start with 'lfcp-' prefix)"
+      type: "config"
+    - name: "FLINK_REST_ENDPOINT"
+      description: "Base URL for Confluent Cloud Flink REST API endpoints"
+      type: "config"
+    - name: "SCHEMA_REGISTRY_API_KEY"
+      description: "Authentication key for Schema Registry services"
+      type: "secret"
+    - name: "SCHEMA_REGISTRY_API_SECRET"
+      description: "Authentication secret for Schema Registry"
+      type: "secret"
+    - name: "SCHEMA_REGISTRY_ENDPOINT"
+      description: "URL endpoint for Schema Registry services"
+      type: "config"
+    - name: "TABLEFLOW_API_KEY"
+      description: "Authentication key for Confluent Cloud Tableflow services"
+      type: "secret"
+    - name: "TABLEFLOW_API_SECRET"
+      description: "Authentication secret for Tableflow services"
+      type: "secret"
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "256Mi"
+    recommended:
+      cpu: "500m"
+      memory: "512Mi"
+    high:
+      cpu: "1000m"
+      memory: "1Gi"
+    notes: "Node.js based server. Adjust based on number of concurrent connections and Confluent Cloud API usage."
+
+  healthEndpoints:
+    liveness: null
+    readiness: null
+    startup: null
+    notes: "No documented HTTP health endpoint. Use TCP socket probe on port 8080 for liveness/readiness checks."
+
+  capabilities:
+    network: true  # HTTP/SSE network transport
+    filesystem: false
+    gpu: false
+    privileges: []
+
+# Network endpoints
+endpoints:
+  - name: "mcp-http"
+    port: 8080
+    protocol: "HTTP"
+    path: "/mcp"
+    description: "MCP HTTP server endpoint"
+    transportType: "http"
+  - name: "mcp-sse"
+    port: 8080
+    protocol: "HTTP"
+    path: "/sse"
+    description: "MCP SSE server endpoint"
+    transportType: "sse"
+  - name: "mcp-sse-messages"
+    port: 8080
+    protocol: "HTTP"
+    path: "/messages"
+    description: "MCP SSE message endpoint"
+    transportType: "sse"
+
+# External dependencies
+externalDependencies:
+  - name: "Confluent Cloud"
+    type: "cloud-platform"
+    required: true
+    description: "Confluent Cloud platform for Kafka, Flink, Schema Registry, and Tableflow services"
+    connectionMethod: "HTTPS REST API"
+    authenticationRequired: true
+
+# Tags and categorization
+tags:
+  - "kafka"
+  - "confluent"
+  - "streaming"
+  - "flink"
+  - "schema-registry"
+  - "connectors"
+  - "tableflow"
+  - "cloud-platform"
+  - "arch:amd64"
+  - "transport:http"
+  - "transport:sse"
+  - "transport:stdio"
+  - "http-supported"
+  - "sse-supported"
+  - "openshift-ready"
+  - "requires-confluent-cloud"
+  - "nodejs-20"
+  - "provider:confluent"
+  - "redhat-ubi-base"
+
+# Status and support
+status: "ready-for-deployment"
+statusReason: "HTTP/SSE transport supported - suitable for OpenShift deployment"
+supportTier: "partner"  # Confluent is strategic Red Hat partner
+upstreamSupport: "https://github.com/confluentinc/mcp-confluent/issues"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "unknown"
+  compatibleGatewayVersions: []
+
+# Additional metadata
+customMetadata:
+  transportModes: ["stdio", "http", "sse"]
+  defaultTransport: "stdio"
+  recommendedTransport: "http"
+  baseImageProvider: "Red Hat"
+  baseImageType: "UBI 9"
+  nodeVersion: "20"
+  openShiftCompatible: true
+  kubernetesCompatible: true
+  requiresExternalService: true
+  externalServiceType: "Confluent Cloud"
+  dataAccessPattern: "read-write"
+  toolFiltering: true
+  toolFilteringNotes: "Supports allow-list and block-list for fine-grained tool access control"
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-container-inspection"
+  transportValidationEvidence: "official-documentation-explicit-http-sse-support"
+  decisionRationale: "http-and-sse-confirmed-via-documentation-and-cli-flags"
+  localTestingStatus: "skipped-architecture-mismatch"
+  localTestingNote: "Could not test locally due to amd64 image on arm64 Mac. Documentation evidence is sufficient."
+
+# Deployment readiness
+deploymentReadiness:
+  manifestsRequired: true
+  manifestsStatus: "pending"
+  nextSteps:
+    - "Create deployment.yaml with --transport http,sse"
+    - "Create service.yaml exposing port 8080"
+    - "Create secret-template.yaml for Confluent Cloud and MCP API credentials"
+    - "Create configmap.yaml for transport and endpoint configuration"
+    - "Create networkpolicy.yaml for network isolation"
+    - "Create DEPLOYMENT.md with step-by-step guide"
+  estimatedComplexity: "medium"
+  blockers: []
+
+---
+# Deployment Status: Ready for OpenShift deployment (HTTP/SSE transport)
+# Last Updated: 2026-02-18

@@ -1,0 +1,153 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: terraform-mcp-server
+  namespace: mcp-servers
+  labels:
+    app: terraform-mcp-server
+    app.kubernetes.io/name: terraform-mcp-server
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: hashicorp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: terraform-mcp-server
+  template:
+    metadata:
+      labels:
+        app: terraform-mcp-server
+        app.kubernetes.io/name: terraform-mcp-server
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: hashicorp
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (single-arch image)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: terraform-mcp-server
+        image: quay.io/mcp-servers/terraform-mcp-server:10-03-2025@sha256:3ee433bce1b3e5856d83e366dbb368ebdd8a73b39670152fd20d2d1506f0c937
+        imagePullPolicy: IfNotPresent
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+
+        # Port for HTTP transport
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+
+        # Environment variables from ConfigMap
+        env:
+        - name: TRANSPORT_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: terraform-mcp-server-config
+              key: transport-mode
+        - name: TRANSPORT_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: terraform-mcp-server-config
+              key: transport-host
+        - name: TRANSPORT_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: terraform-mcp-server-config
+              key: transport-port
+        - name: MCP_ENDPOINT
+          valueFrom:
+            configMapKeyRef:
+              name: terraform-mcp-server-config
+              key: mcp-endpoint
+              optional: true
+        - name: MCP_CORS_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: terraform-mcp-server-config
+              key: mcp-cors-mode
+              optional: true
+
+        # Environment variables from Secret (optional - only for workspace management)
+        - name: TFE_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: terraform-mcp-server-credentials
+              key: tfe-token
+              optional: true
+        - name: TFE_ADDRESS
+          valueFrom:
+            configMapKeyRef:
+              name: terraform-mcp-server-config
+              key: tfe-address
+              optional: true
+
+        # Resource limits and requests (recommended tier)
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+
+        # Liveness probe (HTTP health endpoint at /health)
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (HTTP health endpoint at /health)
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (Go binary starts fast)
+        startupProbe:
+          httpGet:
+            path: /health
+            port: http
+          initialDelaySeconds: 2
+          periodSeconds: 3
+          timeoutSeconds: 3
+          failureThreshold: 10
+          successThreshold: 1
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

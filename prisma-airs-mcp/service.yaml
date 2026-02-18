@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: prisma-airs-mcp
+  namespace: mcp-servers
+  labels:
+    app: prisma-airs-mcp
+    app.kubernetes.io/name: prisma-airs-mcp
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: palo-alto-networks
+spec:
+  type: ClusterIP
+  selector:
+    app: prisma-airs-mcp
+  ports:
+  - name: http
+    port: 8000
+    targetPort: http
+    protocol: TCP
+  sessionAffinity: None

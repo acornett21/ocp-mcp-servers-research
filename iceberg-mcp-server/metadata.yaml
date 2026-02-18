@@ -1,0 +1,280 @@
+# Cloudera Iceberg MCP Server - Metadata
+# McpServer Schema - HTTP/SSE transport supported - SUITABLE for OpenShift deployment
+
+id: iceberg-mcp-server
+name: "Cloudera Iceberg MCP Server"
+version: "1.0.0"  # Based on image build date 2025-10-01
+description: "Enable AI on the open data lakehouse. Provides MCP interface for querying Apache Iceberg tables via Impala."
+
+provider:
+  name: "Cloudera"
+  organization: "Cloudera, Inc."
+  url: "https://www.cloudera.com/"
+  contact: "https://github.com/cloudera/iceberg-mcp-server/issues"
+
+license:
+  type: "Unknown"
+  url: null
+  notes: "License not specified in available documentation"
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/iceberg-mcp-server:10-2-2025@sha256:f7253cd2801a3c17c6cd3d0114d456d15142d0efb1139beb9c793e5fd393e055"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "registry.redhat.io/ubi8/python-312"
+    createdAt: "2025-10-01T15:31:11Z"
+    updatedAt: "2025-10-01T15:31:11Z"
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/cloudera/iceberg-mcp-server"
+sourceCode: "https://github.com/cloudera/iceberg-mcp-server"
+documentationUrl: "https://github.com/cloudera/iceberg-mcp-server"
+releaseNotes: null
+
+# Transport configuration - HTTP and SSE supported!
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (default mode)"
+    port: null
+    protocol: "stdio"
+    notes: "Default mode for local integrations and command-line scripts"
+  - type: "http"
+    description: "HTTP server for network deployments"
+    port: 8080
+    protocol: "HTTP/1.1"
+    notes: |
+      - Enable via MCP_TRANSPORT=http environment variable
+      - Exposed on port 8080
+      - Suitable for web-based deployments, microservices, network exposure
+      - **RECOMMENDED for OpenShift deployment**
+  - type: "sse"
+    description: "Server-Sent Events transport"
+    port: 3000
+    protocol: "SSE"
+    notes: |
+      - Enable via MCP_TRANSPORT=sse environment variable
+      - Exposed on port 3000
+      - Useful for web-based deployments relying on SSE
+
+# Deployment characteristics
+deploymentMode: "remote"  # Can be deployed remotely via HTTP/SSE transport
+deploymentSuitability: "openshift-compatible"
+deploymentNotes: |
+  ✅ SUITABLE for OpenShift/Kubernetes remote deployment
+
+  Supported deployment methods:
+  - OpenShift/Kubernetes with HTTP transport (RECOMMENDED)
+  - OpenShift/Kubernetes with SSE transport
+  - Local execution via stdio (development/testing)
+
+  HTTP Transport Configuration:
+  - Set MCP_TRANSPORT=http environment variable in deployment
+  - Expose port 8080 via Kubernetes Service
+  - Configure Impala connection via Secrets and ConfigMaps
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "Cloudera (Strategic Red Hat Partner)"
+  secureEndpoint: true  # HTTP/SSE network endpoints
+  sast: null  # Unknown if SAST scanning performed
+  signedImage: false  # Image digest available but not signed
+  readOnlyTools: true  # Read-only SQL queries only, no data modification
+  requiresCredentials: true
+  credentialTypes:
+    - "Impala Username"
+    - "Impala Password"
+    - "Impala Database Connection Info"
+  privilegedAccess: false
+
+# Tools exposed by MCP server
+toolCount: 2
+tools:
+  - name: "execute_query"
+    description: "Executes SQL queries on Impala and returns results as JSON format"
+    accessType: "execute"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "SQL query to execute on Impala (read-only SELECT operations)"
+    securityNotes: "Read-only queries only. No INSERT, UPDATE, DELETE, or DDL operations permitted."
+
+  - name: "get_schema"
+    description: "Retrieves a list of all available tables in the current database"
+    accessType: "read_only"
+    parameters: []
+    securityNotes: "Read-only metadata query. No data access or modification."
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: 8080  # HTTP transport port
+  defaultArgs: []
+
+  requiredEnvironmentVariables:
+    - name: "IMPALA_HOST"
+      description: "Hostname of the Impala coordinator"
+      type: "config"
+      required: true
+      example: "impala.example.com"
+    - name: "IMPALA_PORT"
+      description: "Port number for Impala connection"
+      type: "config"
+      required: true
+      example: "21050"
+    - name: "IMPALA_USER"
+      description: "Username for Impala authentication"
+      type: "secret"
+      required: true
+    - name: "IMPALA_PASSWORD"
+      description: "Password for Impala authentication"
+      type: "secret"
+      required: true
+    - name: "IMPALA_DATABASE"
+      description: "Target database name in Impala"
+      type: "config"
+      required: true
+      example: "default"
+    - name: "MCP_TRANSPORT"
+      description: "Transport protocol mode (http, sse, stdio)"
+      type: "config"
+      required: true
+      example: "http"
+      notes: "Set to 'http' for OpenShift deployment"
+
+  optionalEnvironmentVariables: []
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "256Mi"
+    recommended:
+      cpu: "500m"
+      memory: "512Mi"
+    high:
+      cpu: "1000m"
+      memory: "1Gi"
+    notes: "Adjust based on query complexity and Impala response sizes"
+
+  healthEndpoints:
+    liveness: null  # No documented HTTP health endpoint
+    readiness: null  # No documented HTTP health endpoint
+    startup: null
+    notes: "Use TCP socket probe on port 8080 for liveness/readiness checks"
+
+  capabilities:
+    network: true  # HTTP/SSE network transport
+    filesystem: false
+    gpu: false
+    privileges: []
+
+# Network endpoints
+endpoints:
+  - name: "mcp-http"
+    port: 8080
+    protocol: "HTTP"
+    path: "/"
+    description: "MCP HTTP server endpoint"
+    transportType: "http"
+  - name: "mcp-sse"
+    port: 3000
+    protocol: "HTTP"
+    path: "/"
+    description: "MCP SSE server endpoint"
+    transportType: "sse"
+
+# External dependencies
+externalDependencies:
+  - name: "Apache Impala"
+    type: "database"
+    required: true
+    description: "Impala coordinator for executing SQL queries on Iceberg tables"
+    connectionMethod: "TCP"
+    authenticationRequired: true
+  - name: "Apache Iceberg"
+    type: "table-format"
+    required: true
+    description: "Table format for data lakehouse, accessed through Impala"
+
+# Tags and categorization
+tags:
+  - "iceberg"
+  - "impala"
+  - "cloudera"
+  - "data-lakehouse"
+  - "sql"
+  - "query"
+  - "analytics"
+  - "bigdata"
+  - "arch:amd64"
+  - "transport:http"
+  - "transport:sse"
+  - "transport:stdio"
+  - "http-supported"
+  - "sse-supported"
+  - "openshift-ready"
+  - "requires-impala"
+  - "read-only-queries"
+  - "provider:cloudera"
+  - "redhat-ubi-base"
+  - "python-312"
+
+# Status and support
+status: "ready-for-deployment"
+statusReason: "HTTP/SSE transport supported - suitable for OpenShift deployment"
+supportTier: "partner"  # Cloudera is strategic Red Hat partner
+upstreamSupport: "https://github.com/cloudera/iceberg-mcp-server/issues"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "unknown"
+  compatibleGatewayVersions: []  # Needs testing with MCP Gateway
+
+# Additional metadata
+customMetadata:
+  transportModes: ["stdio", "http", "sse"]
+  defaultTransport: "stdio"
+  recommendedTransport: "http"
+  baseImageProvider: "Red Hat"
+  baseImageType: "UBI 8"
+  pythonVersion: "3.12"
+  openShiftCompatible: true
+  kubernetesCompatible: true
+  requiresExternalService: true
+  externalServiceType: "Apache Impala"
+  dataAccessPattern: "read-only"
+  queryLanguage: "SQL"
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-container-inspection"
+  transportValidationEvidence: "official-documentation-explicit-http-sse-support"
+  decisionRationale: "http-and-sse-confirmed-via-documentation-local-testing-skipped-architecture-mismatch"
+  localTestingStatus: "skipped-architecture-mismatch"
+  localTestingNote: "Could not test locally due to amd64 image on arm64 Mac. Documentation evidence is sufficient."
+
+# Deployment readiness
+deploymentReadiness:
+  manifestsRequired: true
+  manifestsStatus: "pending"
+  nextSteps:
+    - "Create deployment.yaml with MCP_TRANSPORT=http"
+    - "Create service.yaml exposing port 8080"
+    - "Create secret.yaml for Impala credentials"
+    - "Create configmap.yaml for Impala connection settings"
+    - "Create networkpolicy.yaml for network isolation"
+    - "Create DEPLOYMENT.md with step-by-step guide"
+  estimatedComplexity: "medium"
+  blockers: []
+
+---
+# Deployment Status: ✅ Ready for OpenShift deployment (HTTP transport)
+# Last Updated: 2026-02-18

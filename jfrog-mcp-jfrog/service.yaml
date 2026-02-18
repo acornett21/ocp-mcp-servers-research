@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: jfrog-mcp-jfrog
+  namespace: mcp-servers
+  labels:
+    app: jfrog-mcp-jfrog
+    app.kubernetes.io/name: jfrog-mcp-jfrog
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: jfrog
+spec:
+  type: ClusterIP
+  selector:
+    app: jfrog-mcp-jfrog
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+    protocol: TCP
+  sessionAffinity: None

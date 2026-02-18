@@ -1,0 +1,116 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: edb-postgres-mcp
+  namespace: mcp-servers
+  labels:
+    app: edb-postgres-mcp
+    app.kubernetes.io/name: edb-postgres-mcp
+    app.kubernetes.io/component: network-policy
+    provider: enterprisedb
+spec:
+  podSelector:
+    matchLabels:
+      app: edb-postgres-mcp
+
+  policyTypes:
+  - Ingress
+  - Egress
+
+  # =============================================================================
+  # Ingress Rules - Who can connect to this MCP server
+  # =============================================================================
+  ingress:
+  # Allow traffic from pods in the same namespace (mcp-servers)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-servers
+    ports:
+    - protocol: TCP
+      port: 8000
+
+  # Allow traffic from OpenShift AI namespace
+  # Adjust label selector based on your OpenShift AI installation
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          opendatahub.io/dashboard: "true"
+    ports:
+    - protocol: TCP
+      port: 8000
+
+  # Allow traffic from MCP Gateway namespace (if deployed separately)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-gateway
+    ports:
+    - protocol: TCP
+      port: 8000
+
+  # =============================================================================
+  # Egress Rules - Where this MCP server can connect
+  # =============================================================================
+  egress:
+  # CRITICAL: Allow DNS resolution with empty namespaceSelector
+  # This is required for Kubernetes DNS to work properly
+  # DO NOT use matchLabels: name: openshift-dns - it will break DNS
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+
+  # Allow connection to PostgreSQL database
+  # Default PostgreSQL port 5432
+  # Adjust port if your PostgreSQL uses a non-standard port
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 5432
+
+  # Allow HTTPS for potential external APIs (e.g., OpenAI for LLM index tuning)
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 443
+
+---
+# =============================================================================
+# NetworkPolicy Notes
+# =============================================================================
+#
+# DNS Resolution Fix:
+# - MUST use `namespaceSelector: {}` (empty) for DNS egress
+# - This allows DNS queries to openshift-dns namespace
+# - DO NOT use `matchLabels: name: openshift-dns` - it will fail
+#
+# PostgreSQL Connection:
+# - Default port 5432 is configured
+# - Adjust if your PostgreSQL uses a custom port
+# - Consider using ipBlock with CIDR for stricter security if PostgreSQL is external
+#
+# Example for external PostgreSQL with static IP:
+#   - to:
+#     - ipBlock:
+#         cidr: 10.0.0.0/8  # Your PostgreSQL network
+#     ports:
+#     - protocol: TCP
+#       port: 5432
+#
+# OpenAI API Access:
+# - HTTPS egress (port 443) is enabled for optional LLM-based index tuning
+# - Remove the HTTPS rule if OPENAI_API_KEY is not used
+#
+# Ingress from OpenShift AI:
+# - Adjust namespace selector based on your OpenShift AI installation
+# - Labels may vary: opendatahub.io/dashboard, redhat-ods-applications, etc.
+# - Check your OpenShift AI namespace labels:
+#   oc get namespace <openshift-ai-namespace> --show-labels
+#
+# =============================================================================

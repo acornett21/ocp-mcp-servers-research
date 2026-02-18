@@ -1,0 +1,106 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cloud-run-mcp
+  namespace: mcp-servers
+  labels:
+    app: cloud-run-mcp
+    app.kubernetes.io/name: cloud-run-mcp
+    app.kubernetes.io/component: network-policy
+    provider: google
+spec:
+  podSelector:
+    matchLabels:
+      app: cloud-run-mcp
+
+  policyTypes:
+  - Ingress
+  - Egress
+
+  # =============================================================================
+  # Ingress Rules - Who can connect to this MCP server
+  # =============================================================================
+  ingress:
+  # Allow traffic from pods in the same namespace (mcp-servers)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-servers
+    ports:
+    - protocol: TCP
+      port: 3000
+
+  # Allow traffic from OpenShift AI namespace
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          opendatahub.io/dashboard: "true"
+    ports:
+    - protocol: TCP
+      port: 3000
+
+  # Allow traffic from MCP Gateway namespace (if deployed separately)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-gateway
+    ports:
+    - protocol: TCP
+      port: 3000
+
+  # =============================================================================
+  # Egress Rules - Where this MCP server can connect
+  # =============================================================================
+  egress:
+  # CRITICAL: Allow DNS resolution with empty namespaceSelector
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+
+  # Allow HTTPS to Google Cloud APIs
+  # Cloud Run API, IAM, Cloud Logging, etc.
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 443
+
+  # Allow HTTP (some Google APIs may use HTTP internally)
+  # Remove if not needed
+  # - to:
+  #   - namespaceSelector: {}
+  #   ports:
+  #   - protocol: TCP
+  #     port: 80
+
+---
+# =============================================================================
+# NetworkPolicy Notes
+# =============================================================================
+#
+# DNS Resolution:
+# - MUST use `namespaceSelector: {}` (empty) for DNS egress
+# - DO NOT use `matchLabels: name: openshift-dns` - it will fail
+#
+# Google Cloud APIs:
+# - All Google Cloud API calls go over HTTPS (port 443)
+# - Endpoints: *.googleapis.com, *.google.com
+# - Consider using ipBlock for stricter control if needed
+#
+# For stricter egress control, limit to Google API IP ranges:
+#   - to:
+#     - ipBlock:
+#         cidr: 142.250.0.0/15  # Google IP range (partial)
+#     ports:
+#     - protocol: TCP
+#       port: 443
+#
+# Note: Google Cloud IP ranges can be obtained via:
+#   gcloud compute addresses list --filter="purpose=VPC_PEERING"
+#   Or from: https://www.gstatic.com/ipranges/goog.json
+#
+# =============================================================================

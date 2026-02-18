@@ -1,0 +1,143 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-server-couchbase
+  namespace: mcp-servers
+  labels:
+    app: mcp-server-couchbase
+    app.kubernetes.io/name: mcp-server-couchbase
+    app.kubernetes.io/component: network-policy
+    provider: couchbase
+spec:
+  podSelector:
+    matchLabels:
+      app: mcp-server-couchbase
+
+  policyTypes:
+  - Ingress
+  - Egress
+
+  # =============================================================================
+  # Ingress Rules - Who can connect to this MCP server
+  # =============================================================================
+  ingress:
+  # Allow traffic from pods in the same namespace (mcp-servers)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-servers
+    ports:
+    - protocol: TCP
+      port: 8000
+
+  # Allow traffic from OpenShift AI namespace
+  # Adjust label selector based on your OpenShift AI installation
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          opendatahub.io/dashboard: "true"
+    ports:
+    - protocol: TCP
+      port: 8000
+
+  # Allow traffic from MCP Gateway namespace (if deployed separately)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-gateway
+    ports:
+    - protocol: TCP
+      port: 8000
+
+  # =============================================================================
+  # Egress Rules - Where this MCP server can connect
+  # =============================================================================
+  egress:
+  # CRITICAL: Allow DNS resolution with empty namespaceSelector
+  # This is required for Kubernetes DNS to work properly
+  # DO NOT use matchLabels: name: openshift-dns - it will break DNS
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+
+  # Allow connection to Couchbase cluster
+  # Common Couchbase ports:
+  #   8091  - Couchbase Web Console / REST API
+  #   8092  - Views REST API
+  #   8093  - Query REST API (N1QL)
+  #   8094  - Full-Text Search REST API
+  #   8095  - Analytics REST API
+  #   8096  - Eventing REST API
+  #   11210 - Data Service (KV binary protocol)
+  #   11207 - Data Service with TLS
+  #   18091 - Couchbase REST API with TLS
+  #   18093 - Query REST API with TLS
+
+  # Data Service (KV) - required for document operations
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 11210
+    - protocol: TCP
+      port: 11207  # TLS
+
+  # REST API and management
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 8091
+    - protocol: TCP
+      port: 18091  # TLS
+
+  # Query Service (N1QL/SQL++)
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 8093
+    - protocol: TCP
+      port: 18093  # TLS
+
+  # Allow HTTPS for potential external Couchbase Cloud (Capella)
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 443
+
+---
+# =============================================================================
+# NetworkPolicy Notes
+# =============================================================================
+#
+# DNS Resolution Fix:
+# - MUST use `namespaceSelector: {}` (empty) for DNS egress
+# - This allows DNS queries to openshift-dns namespace
+# - DO NOT use `matchLabels: name: openshift-dns` - it will fail
+#
+# Couchbase Connection:
+# - Adjust port numbers to match your Couchbase cluster configuration
+# - If using Couchbase Capella (cloud), only port 443 may be needed
+# - Consider using ipBlock with CIDR for stricter security if Couchbase is external
+#
+# Example for external Couchbase with static IP:
+#   - to:
+#     - ipBlock:
+#         cidr: 10.0.0.0/8  # Your Couchbase network
+#     ports:
+#     - protocol: TCP
+#       port: 11210
+#
+# Ingress from OpenShift AI:
+# - Adjust namespace selector based on your OpenShift AI installation
+# - Labels may vary: opendatahub.io/dashboard, redhat-ods-applications, etc.
+# - Check your OpenShift AI namespace labels:
+#   oc get namespace <openshift-ai-namespace> --show-labels
+#
+# =============================================================================

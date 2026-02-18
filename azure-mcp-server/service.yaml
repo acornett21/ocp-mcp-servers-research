@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: azure-mcp-server
+  namespace: mcp-servers
+  labels:
+    app: azure-mcp-server
+    app.kubernetes.io/name: azure-mcp-server
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: microsoft
+spec:
+  type: ClusterIP
+  selector:
+    app: azure-mcp-server
+  ports:
+  # NOTE: Port may need adjustment based on actual server HTTP transport port
+  - name: http
+    port: 8080
+    targetPort: http
+    protocol: TCP
+  sessionAffinity: None

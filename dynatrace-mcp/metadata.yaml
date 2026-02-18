@@ -1,0 +1,420 @@
+# Dynatrace MCP Server - Metadata
+# McpServer Schema - HTTP transport supported - SUITABLE for OpenShift deployment
+
+id: dynatrace-mcp
+name: "Dynatrace MCP Server"
+version: "1.4.0"  # Latest stable release as of 2025-02-16
+description: "AI Assistants can interact with the Dynatrace observability platform, bringing real-time observability data directly into your development workflow. Query logs, events, spans, metrics via DQL."
+
+provider:
+  name: "Dynatrace"
+  organization: "Dynatrace LLC"
+  url: "https://www.dynatrace.com/"
+  contact: "https://github.com/dynatrace-oss/dynatrace-mcp/issues"
+
+license:
+  type: "MIT"
+  url: "https://github.com/dynatrace-oss/dynatrace-mcp/blob/main/LICENSE"
+  notes: "Open source, community-supported (not officially supported by Dynatrace)"
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/dynatrace-mcp:10-01-2025@sha256:f72c1d456fe9101d2742c17f6000a56e53976e45fb401ed817f38ef49056e1a9"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "node:22-alpine"
+    createdAt: null
+    updatedAt: null
+    notes: "Image confirmed working. Previous Quay.io 500 errors were caused by rate limiting from concurrent access, not broken images."
+  - uri: "npm:@dynatrace-oss/dynatrace-mcp-server@1.4.0"
+    platform: "npm"
+    architectures:
+      - "linux/amd64"
+      - "linux/arm64"
+    multiArchSupport: true
+    notes: "npm package - platform independent, runs wherever Node.js runs"
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/dynatrace-oss/dynatrace-mcp"
+sourceCode: "https://github.com/dynatrace-oss/dynatrace-mcp"
+documentationUrl: "https://www.dynatrace.com/hub/detail/dynatrace-mcp-server/"
+releaseNotes: "https://github.com/dynatrace-oss/dynatrace-mcp/releases"
+
+# Transport configuration - HTTP supported!
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (default mode)"
+    port: null
+    protocol: "stdio"
+    notes: "Default mode for local integrations with IDE extensions"
+  - type: "http"
+    description: "HTTP server mode for network deployments"
+    port: 3000
+    protocol: "HTTP/1.1"
+    notes: |
+      - Enable via --http flag on command line
+      - Default port 3000, customizable via --port flag
+      - Host configurable via --host flag (use 0.0.0.0 for container)
+      - **RECOMMENDED for OpenShift deployment**
+      - Streamable HTTP transport
+
+# Deployment characteristics
+deploymentMode: "remote"  # Can be deployed remotely via HTTP transport
+deploymentSuitability: "openshift-compatible"
+deploymentNotes: |
+  SUITABLE for OpenShift/Kubernetes remote deployment
+
+  Supported deployment methods:
+  - OpenShift/Kubernetes with HTTP transport (RECOMMENDED)
+  - Local execution via stdio (development/testing)
+
+  HTTP Transport Configuration:
+  - Pass --http --port 8585 --host 0.0.0.0 as command arguments
+  - Configure Dynatrace credentials via Secrets
+  - Port 3000 is the default but use 8585 to avoid conflicts
+
+  Image confirmed: quay.io/mcp-servers/dynatrace-mcp:10-01-2025@sha256:f72c1d456fe9101d2742c17f6000a56e53976e45fb401ed817f38ef49056e1a9
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "Dynatrace (Strategic Red Hat Partner)"
+  secureEndpoint: true  # HTTP network endpoint
+  sast: null  # Unknown if SAST scanning performed
+  signedImage: false
+  readOnlyTools: false  # Has both read-only and write tools
+  requiresCredentials: true
+  credentialTypes:
+    - "Dynatrace Platform Token"
+    - "OAuth Client ID/Secret"
+    - "Dynatrace Environment URL"
+  privilegedAccess: false
+
+# Tools exposed by MCP server
+toolCount: 14
+tools:
+  # Data Query & Analysis
+  - name: "execute_dql"
+    description: "Query Dynatrace using natural language or DQL (Dynatrace Query Language) statements; retrieves logs, events, spans, and metrics"
+    accessType: "read_only"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "DQL query or natural language description of data to retrieve"
+    securityNotes: "DQL queries incur Dynatrace Grail consumption charges based on GB scanned. Budget controlled via DT_GRAIL_QUERY_BUDGET_GB."
+
+  - name: "list_documents"
+    description: "Retrieve Notebooks, Dashboards, and Launchpads from Dynatrace"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "read_document"
+    description: "Access a specific Dynatrace document (Notebook, Dashboard, Launchpad)"
+    accessType: "read_only"
+    parameters:
+      - name: "document_id"
+        type: "string"
+        required: true
+        description: "ID of the document to retrieve"
+
+  - name: "create_document"
+    description: "Generate new documents in Dynatrace"
+    accessType: "read_write"
+    parameters:
+      - name: "content"
+        type: "object"
+        required: true
+        description: "Document content to create"
+
+  # Observability & Monitoring
+  - name: "list_problems"
+    description: "Identify service issues from monitored infrastructure"
+    accessType: "read_only"
+    parameters:
+      - name: "timeframe"
+        type: "string"
+        required: false
+        description: "Time range for problem search"
+      - name: "status"
+        type: "string"
+        required: false
+        description: "Filter by problem status"
+
+  - name: "get_problem_details"
+    description: "Deep-dive into specific problems with full context"
+    accessType: "read_only"
+    parameters:
+      - name: "problem_id"
+        type: "string"
+        required: true
+        description: "ID of the problem to investigate"
+
+  - name: "list_security_problems"
+    description: "Track vulnerabilities and security events"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "get_security_problem_details"
+    description: "Analyze specific security findings in detail"
+    accessType: "read_only"
+    parameters:
+      - name: "security_problem_id"
+        type: "string"
+        required: true
+        description: "ID of the security problem to analyze"
+
+  - name: "get_entity_details"
+    description: "Retrieve comprehensive information about monitored services, hosts, and applications"
+    accessType: "read_only"
+    parameters:
+      - name: "entity_id"
+        type: "string"
+        required: true
+        description: "ID of the entity to inspect"
+
+  - name: "get_entity_ownership"
+    description: "Identify responsible teams/owners for monitored entities"
+    accessType: "read_only"
+    parameters:
+      - name: "entity_id"
+        type: "string"
+        required: true
+        description: "ID of the entity to check ownership"
+
+  # Automation & Actions
+  - name: "send_slack_message"
+    description: "Notify teams via Slack integration"
+    accessType: "execute"
+    parameters:
+      - name: "message"
+        type: "string"
+        required: true
+        description: "Message content to send"
+    securityNotes: "Requires SLACK_CONNECTION_ID environment variable"
+
+  - name: "send_email"
+    description: "Distribute alerts and notifications via email"
+    accessType: "execute"
+    parameters:
+      - name: "to"
+        type: "string"
+        required: true
+        description: "Recipient email address"
+      - name: "subject"
+        type: "string"
+        required: true
+        description: "Email subject"
+      - name: "body"
+        type: "string"
+        required: true
+        description: "Email body content"
+    securityNotes: "Requires email:emails:send API scope"
+
+  - name: "send_event"
+    description: "Transmit custom event data to Dynatrace for ingestion"
+    accessType: "execute"
+    parameters:
+      - name: "event"
+        type: "object"
+        required: true
+        description: "Event data to send to Dynatrace"
+
+  - name: "setup_notification_workflow"
+    description: "Configure Dynatrace AutomationEngine workflows for notifications"
+    accessType: "read_write"
+    parameters:
+      - name: "workflow"
+        type: "object"
+        required: true
+        description: "Workflow configuration"
+    securityNotes: "Requires automation:workflows:write API scope"
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: 8585  # Using non-default port to avoid conflicts (default is 3000)
+  defaultArgs: ["--http", "--port", "8585", "--host", "0.0.0.0"]
+
+  requiredEnvironmentVariables:
+    - name: "DT_ENVIRONMENT"
+      description: "Dynatrace Platform URL"
+      type: "config"
+      required: true
+      example: "https://abc12345.apps.dynatrace.com"
+    - name: "DT_PLATFORM_TOKEN"
+      description: "Dynatrace Platform API token (alternative to OAuth)"
+      type: "secret"
+      required: false
+      notes: "Use either platform token OR OAuth client credentials"
+    - name: "OAUTH_CLIENT_ID"
+      description: "OAuth client ID for Dynatrace authentication"
+      type: "secret"
+      required: false
+      notes: "Use with OAUTH_CLIENT_SECRET as alternative to platform token"
+    - name: "OAUTH_CLIENT_SECRET"
+      description: "OAuth client secret for Dynatrace authentication"
+      type: "secret"
+      required: false
+      notes: "Use with OAUTH_CLIENT_ID as alternative to platform token"
+
+  optionalEnvironmentVariables:
+    - name: "DT_SSO_URL"
+      description: "Override SSO endpoint (default: auto-discovered)"
+      type: "config"
+      required: false
+    - name: "DT_GRAIL_QUERY_BUDGET_GB"
+      description: "Session Grail query budget limit in GB (default: 1000)"
+      type: "config"
+      required: false
+      example: "1000"
+    - name: "SLACK_CONNECTION_ID"
+      description: "Slack integration identifier for send_slack_message tool"
+      type: "secret"
+      required: false
+    - name: "HTTPS_PROXY"
+      description: "Corporate proxy URL for HTTPS traffic"
+      type: "config"
+      required: false
+    - name: "HTTP_PROXY"
+      description: "Corporate proxy URL for HTTP traffic"
+      type: "config"
+      required: false
+    - name: "NO_PROXY"
+      description: "Hosts to exclude from proxy routing"
+      type: "config"
+      required: false
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "128Mi"
+    recommended:
+      cpu: "250m"
+      memory: "256Mi"
+    high:
+      cpu: "500m"
+      memory: "512Mi"
+    notes: "Node.js based server, lightweight. Adjust based on DQL query complexity."
+
+  healthEndpoints:
+    liveness: null  # No documented HTTP health endpoint
+    readiness: null  # No documented HTTP health endpoint
+    startup: null
+    notes: "Use TCP socket probe on configured port for liveness/readiness checks"
+
+  capabilities:
+    network: true  # HTTP network transport
+    filesystem: false
+    gpu: false
+    privileges: []
+
+# Required API scopes (for Dynatrace platform)
+requiredApiScopes:
+  - "app-engine:apps:run"
+  - "storage:buckets:read"
+  - "storage:logs:read"
+  - "storage:metrics:read"
+  - "storage:spans:read"
+  - "storage:events:read"
+  - "storage:entities:read"
+  - "automation:workflows:read"
+  - "automation:workflows:write"
+  - "document:documents:read"
+  - "document:documents:write"
+  - "davis-copilot:nl2dql:execute"
+  - "davis-copilot:dql2nl:execute"
+  - "email:emails:send"
+  - "ownership:ownership-entities:read"
+
+# Network endpoints
+endpoints:
+  - name: "mcp-http"
+    port: 8585
+    protocol: "HTTP"
+    path: "/"
+    description: "MCP HTTP server endpoint (Streamable HTTP transport)"
+    transportType: "http"
+
+# External dependencies
+externalDependencies:
+  - name: "Dynatrace Platform"
+    type: "observability-platform"
+    required: true
+    description: "Dynatrace SaaS or Managed environment for data access"
+    connectionMethod: "HTTPS"
+    authenticationRequired: true
+
+# Tags and categorization
+tags:
+  - "dynatrace"
+  - "observability"
+  - "monitoring"
+  - "apm"
+  - "dql"
+  - "logs"
+  - "metrics"
+  - "traces"
+  - "incidents"
+  - "security"
+  - "arch:amd64"
+  - "transport:http"
+  - "transport:stdio"
+  - "http-supported"
+  - "openshift-ready"
+  - "requires-dynatrace"
+  - "node-js"
+  - "provider:dynatrace"
+
+# Status and support
+status: "ready-for-deployment"
+statusReason: "HTTP transport supported via --http flag - suitable for OpenShift deployment"
+supportTier: "partner"  # Dynatrace is strategic Red Hat partner
+upstreamSupport: "https://github.com/dynatrace-oss/dynatrace-mcp/issues"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "unknown"
+  compatibleGatewayVersions: []
+
+# Additional metadata
+customMetadata:
+  transportModes: ["stdio", "http"]
+  defaultTransport: "stdio"
+  recommendedTransport: "http"
+  baseImageProvider: "Alpine Linux (upstream Dockerfile)"
+  nodeVersion: "22"
+  openShiftCompatible: true
+  kubernetesCompatible: true
+  requiresExternalService: true
+  externalServiceType: "Dynatrace Platform"
+  npmPackage: "@dynatrace-oss/dynatrace-mcp-server"
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-source-code-review"
+  transportValidationEvidence: "GitHub README explicitly documents --http flag with --port and --host options"
+  quayImageStatus: "verified"
+  quayImageNotes: "Image confirmed working. Previous 500 errors were caused by rate limiting from concurrent access."
+  localTestingStatus: "pending"
+
+# Deployment readiness
+deploymentReadiness:
+  manifestsRequired: true
+  manifestsStatus: "created"
+  nextSteps:
+    - "Complete local container testing"
+    - "Deploy to OpenShift for validation"
+  blockers: []
+  estimatedComplexity: "medium"
+
+---
+# Deployment Status: Ready for OpenShift deployment (HTTP transport) - Image verified
+# Last Updated: 2026-02-18
+

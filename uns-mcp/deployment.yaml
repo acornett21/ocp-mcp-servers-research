@@ -1,0 +1,196 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: uns-mcp
+  namespace: mcp-servers
+  labels:
+    app: uns-mcp
+    app.kubernetes.io/name: uns-mcp
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: unstructured
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: uns-mcp
+  template:
+    metadata:
+      labels:
+        app: uns-mcp
+        app.kubernetes.io/name: uns-mcp
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: unstructured
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (single-arch image)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: uns-mcp
+        image: quay.io/mcp-servers/uns-mcp:10-01-2025@sha256:693b96b2ef13c078951052bbf40d84f99de21df9faa28ddfe3e44420cd8fd414
+        imagePullPolicy: IfNotPresent
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false  # Python may need writable filesystem for temp/cache
+          runAsNonRoot: true
+
+        # Port for SSE transport
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+
+        # Environment variables from Secret (required credentials)
+        env:
+        - name: UNSTRUCTURED_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: uns-mcp-credentials
+              key: unstructured-api-key
+
+        # Optional connector credentials from Secret
+        - name: AWS_KEY
+          valueFrom:
+            secretKeyRef:
+              name: uns-mcp-credentials
+              key: aws-key
+              optional: true
+        - name: AWS_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: uns-mcp-credentials
+              key: aws-secret
+              optional: true
+        - name: WEAVIATE_CLOUD_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: uns-mcp-credentials
+              key: weaviate-cloud-api-key
+              optional: true
+        - name: ASTRA_DB_APPLICATION_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: uns-mcp-credentials
+              key: astra-db-application-token
+              optional: true
+        - name: MONGO_DB_CONNECTION_STRING
+          valueFrom:
+            secretKeyRef:
+              name: uns-mcp-credentials
+              key: mongo-db-connection-string
+              optional: true
+        - name: NEO4J_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: uns-mcp-credentials
+              key: neo4j-password
+              optional: true
+        - name: DATABRICKS_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: uns-mcp-credentials
+              key: databricks-client-id
+              optional: true
+        - name: DATABRICKS_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: uns-mcp-credentials
+              key: databricks-client-secret
+              optional: true
+        - name: FIRECRAWL_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: uns-mcp-credentials
+              key: firecrawl-api-key
+              optional: true
+
+        # Environment variables from ConfigMap (non-sensitive config)
+        - name: ASTRA_DB_API_ENDPOINT
+          valueFrom:
+            configMapKeyRef:
+              name: uns-mcp-config
+              key: astra-db-api-endpoint
+              optional: true
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: uns-mcp-config
+              key: log-level
+              optional: true
+        - name: CONFIRM_TOOL_USE
+          valueFrom:
+            configMapKeyRef:
+              name: uns-mcp-config
+              key: confirm-tool-use
+              optional: true
+        - name: DEBUG_API_REQUESTS
+          valueFrom:
+            configMapKeyRef:
+              name: uns-mcp-config
+              key: debug-api-requests
+              optional: true
+
+        # Resource limits and requests (recommended tier)
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "512Mi"
+          limits:
+            cpu: "1000m"
+            memory: "1Gi"
+
+        # Liveness probe (TCP socket - no HTTP health endpoint documented)
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (TCP socket)
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (allow time for Python initialization)
+        startupProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 30  # 300 seconds total (30 * 10s) - allows time for Python startup
+          successThreshold: 1
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

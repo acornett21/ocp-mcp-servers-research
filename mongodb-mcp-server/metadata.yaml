@@ -1,0 +1,470 @@
+# MongoDB MCP Server - Metadata
+# McpServer Schema - HTTP transport supported - SUITABLE for OpenShift deployment
+
+id: mongodb-mcp-server
+name: "MongoDB MCP Server"
+version: "1.0.0"  # Based on image build date 2025-10-01
+description: "Interact with MongoDB databases and MongoDB Atlas. Provides database operations, Atlas cluster management, performance analysis, and query execution capabilities."
+
+provider:
+  name: "MongoDB"
+  organization: "MongoDB, Inc."
+  url: "https://www.mongodb.com/"
+  contact: "https://github.com/mongodb-js/mongodb-mcp-server/issues"
+
+license:
+  type: "Apache-2.0"
+  url: "https://github.com/mongodb-js/mongodb-mcp-server/blob/main/LICENSE"
+  notes: "Apache License 2.0"
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/mongodb-mcp-server:10-01-2025@sha256:db0af62ed8a85eb694969c167031129cfec7c6e12ab59fbb79317e7702355079"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "registry.redhat.io/ubi9/ubi"
+    createdAt: "2025-10-01T21:07:09Z"
+    updatedAt: "2025-10-01T21:07:09Z"
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/mongodb-js/mongodb-mcp-server"
+sourceCode: "https://github.com/mongodb-js/mongodb-mcp-server"
+documentationUrl: "https://www.mongodb.com/docs/mcp-server/get-started/"
+releaseNotes: null
+
+# Transport configuration - HTTP supported
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (default mode)"
+    port: null
+    protocol: "stdio"
+    notes: "Default mode when no --transport flag specified"
+  - type: "http"
+    description: "HTTP transport for network deployments with SSE or JSON responses"
+    port: 9002
+    protocol: "HTTP/1.1"
+    path: "/"
+    notes: |
+      - Enable via --transport http --httpHost 0.0.0.0 --httpPort 9002
+      - Default response type is SSE (configurable to JSON via --httpResponseType)
+      - Supports header validation via --httpHeaders
+      - **RECOMMENDED for OpenShift deployment**
+      - Default upstream port is 3000, using 9002 to avoid common port conflicts
+
+# Deployment characteristics
+deploymentMode: "remote"
+deploymentSuitability: "openshift-compatible"
+deploymentNotes: |
+  SUITABLE for OpenShift/Kubernetes remote deployment
+
+  Supported deployment methods:
+  - OpenShift/Kubernetes with HTTP transport (RECOMMENDED)
+  - Local execution via stdio (development/testing)
+
+  Transport Configuration:
+  - Set --transport http --httpHost 0.0.0.0 --httpPort 9002 in container args
+  - Expose port 9002 via Kubernetes Service
+  - Configure MongoDB connection via MDB_MCP_CONNECTION_STRING Secret
+  - Optional: Configure health check via --healthCheckHost/--healthCheckPort
+
+  Security Notes:
+  - MongoDB warns HTTP transport is not recommended for production without authentication
+  - Use --readOnly flag for production safety
+  - Use header validation (--httpHeaders) for request authentication
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "MongoDB (Strategic Partner)"
+  secureEndpoint: true
+  sast: null
+  signedImage: false
+  readOnlyTools: false  # Write operations available (insert, update, delete, drop)
+  requiresCredentials: true
+  credentialTypes:
+    - "MongoDB Connection String (MDB_MCP_CONNECTION_STRING)"
+    - "Atlas API Client ID (MDB_MCP_API_CLIENT_ID, optional)"
+    - "Atlas API Client Secret (MDB_MCP_API_CLIENT_SECRET, optional)"
+  privilegedAccess: false
+
+# Tools exposed by MCP server
+toolCount: 39
+tools:
+  # Atlas Tools (13)
+  - name: "atlas-connect-cluster"
+    description: "Connect to MongoDB Atlas cluster"
+    accessType: "execute"
+    parameters: []
+
+  - name: "atlas-create-access-list"
+    description: "Allow IP/CIDR ranges to access MongoDB Atlas clusters"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "atlas-create-db-user"
+    description: "Create a MongoDB Atlas database user"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "atlas-create-free-cluster"
+    description: "Create a free MongoDB Atlas cluster"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "atlas-get-performance-advisor"
+    description: "Retrieve performance suggestions including index recommendations and slow query logs"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "atlas-inspect-access-list"
+    description: "Inspect IP/CIDR ranges with access to MongoDB Atlas clusters"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "atlas-inspect-cluster"
+    description: "Inspect metadata of a MongoDB Atlas cluster"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "atlas-list-alerts"
+    description: "List MongoDB Atlas alerts"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "atlas-list-clusters"
+    description: "List MongoDB Atlas clusters"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "atlas-list-db-users"
+    description: "List MongoDB Atlas database users"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "atlas-list-orgs"
+    description: "List MongoDB Atlas organizations"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "atlas-list-projects"
+    description: "List MongoDB Atlas projects"
+    accessType: "read_only"
+    parameters: []
+
+  # Atlas Local Tools (4)
+  - name: "atlas-local-connect-deployment"
+    description: "Connect to a MongoDB Atlas Local deployment"
+    accessType: "execute"
+    parameters: []
+
+  - name: "atlas-local-create-deployment"
+    description: "Create a MongoDB Atlas local deployment"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "atlas-local-delete-deployment"
+    description: "Delete a MongoDB Atlas local deployment"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "atlas-local-list-deployments"
+    description: "List MongoDB Atlas local deployments"
+    accessType: "read_only"
+    parameters: []
+
+  # Database Tools (23)
+  - name: "aggregate"
+    description: "Run an aggregation against a MongoDB collection"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "collection-indexes"
+    description: "Describe the indexes for a collection"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "collection-schema"
+    description: "Describe the schema for a collection"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "collection-storage-size"
+    description: "Gets the size of the collection"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "connect"
+    description: "Connect to a MongoDB instance"
+    accessType: "execute"
+    parameters: []
+
+  - name: "count"
+    description: "Query document quantity using optional filtering"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "create-collection"
+    description: "Creates a new collection in a database"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "create-index"
+    description: "Create an index for a collection"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "db-stats"
+    description: "Returns statistics reflecting the use state of a single database"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "delete-many"
+    description: "Removes all documents matching the filter from a collection"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "drop-collection"
+    description: "Removes a collection or view from the database"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "drop-database"
+    description: "Removes the specified database, deleting associated data files"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "drop-index"
+    description: "Drop an index for the provided database and collection"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "explain"
+    description: "Returns statistics describing the execution of the winning plan"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "export"
+    description: "Export query or aggregation results in EJSON format"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "find"
+    description: "Run a find query against a MongoDB collection"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "insert-many"
+    description: "Insert an array of documents into a MongoDB collection"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "list-collections"
+    description: "List all collections for a given database"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "list-databases"
+    description: "List all databases for a MongoDB connection"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "mongodb-logs"
+    description: "Returns the most recent logged mongod events"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "rename-collection"
+    description: "Renames a collection in a MongoDB database"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "switch-connection"
+    description: "Switch to a different MongoDB connection"
+    accessType: "execute"
+    parameters: []
+
+  - name: "update-many"
+    description: "Updates all documents matching the specified filter"
+    accessType: "read_write"
+    parameters: []
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: 9002  # Avoiding common port 3000 per project standards
+  defaultArgs:
+    - "--transport"
+    - "http"
+    - "--httpHost"
+    - "0.0.0.0"
+    - "--httpPort"
+    - "9002"
+    - "--readOnly"
+
+  requiredEnvironmentVariables:
+    - name: "MDB_MCP_CONNECTION_STRING"
+      description: "MongoDB connection URI"
+      type: "secret"
+      required: true
+      example: "mongodb+srv://user:pass@cluster.mongodb.net/dbname"
+
+  optionalEnvironmentVariables:
+    - name: "MDB_MCP_API_CLIENT_ID"
+      description: "MongoDB Atlas Service Account Client ID"
+      type: "secret"
+      required: false
+      notes: "Required for Atlas management tools"
+    - name: "MDB_MCP_API_CLIENT_SECRET"
+      description: "MongoDB Atlas Service Account Client Secret"
+      type: "secret"
+      required: false
+      notes: "Required for Atlas management tools"
+    - name: "MDB_MCP_READ_ONLY"
+      description: "Enable read-only mode"
+      type: "config"
+      required: false
+      default: "false"
+      notes: "Set to true for production safety"
+    - name: "MDB_MCP_LOG_PATH"
+      description: "Path for application logs"
+      type: "config"
+      required: false
+    - name: "MDB_MCP_EXPORTS_PATH"
+      description: "Path for exported data"
+      type: "config"
+      required: false
+    - name: "MDB_MCP_HTTP_BODY_LIMIT"
+      description: "Maximum HTTP request body size in bytes"
+      type: "config"
+      required: false
+      default: "102400"
+    - name: "MDB_MCP_HTTP_RESPONSE_TYPE"
+      description: "HTTP response format (sse or json)"
+      type: "config"
+      required: false
+      default: "sse"
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "256Mi"
+    recommended:
+      cpu: "500m"
+      memory: "512Mi"
+    high:
+      cpu: "1000m"
+      memory: "1Gi"
+    notes: "Node.js server - adjust based on query complexity and concurrent connections"
+
+  healthEndpoints:
+    liveness: null
+    readiness: null
+    startup: null
+    notes: "Configurable health check endpoint via --healthCheckHost and --healthCheckPort. Use TCP socket probe on port 9002 if health check not configured."
+
+  capabilities:
+    network: true
+    filesystem: true  # Logging and export paths
+    gpu: false
+    privileges: []
+
+# Network endpoints
+endpoints:
+  - name: "mcp-http"
+    port: 9002
+    protocol: "HTTP"
+    path: "/"
+    description: "MCP HTTP server endpoint"
+    transportType: "http"
+
+# External dependencies
+externalDependencies:
+  - name: "MongoDB"
+    type: "database"
+    required: true
+    description: "MongoDB database instance or Atlas cluster"
+    connectionMethod: "TCP/TLS"
+    authenticationRequired: true
+    defaultPort: 27017
+  - name: "MongoDB Atlas API"
+    type: "api"
+    required: false
+    description: "MongoDB Atlas Management API for cluster management tools"
+    connectionMethod: "HTTPS"
+    authenticationRequired: true
+
+# Tags and categorization
+tags:
+  - "mongodb"
+  - "nosql"
+  - "database"
+  - "atlas"
+  - "document-database"
+  - "aggregation"
+  - "query"
+  - "arch:amd64"
+  - "transport:http"
+  - "transport:stdio"
+  - "http-supported"
+  - "openshift-ready"
+  - "requires-mongodb"
+  - "provider:mongodb"
+  - "redhat-ubi-base"
+  - "nodejs"
+  - "apache-2.0-license"
+
+# Status and support
+status: "ready-for-deployment"
+statusReason: "HTTP transport supported - suitable for OpenShift deployment"
+supportTier: "partner"
+upstreamSupport: "https://github.com/mongodb-js/mongodb-mcp-server/issues"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "unknown"
+  compatibleGatewayVersions: []
+
+# Additional metadata
+customMetadata:
+  transportModes: ["stdio", "http"]
+  defaultTransport: "stdio"
+  recommendedTransport: "http"
+  baseImageProvider: "Red Hat"
+  baseImageType: "UBI 9"
+  runtime: "Node.js 20.19.0+"
+  openShiftCompatible: true
+  kubernetesCompatible: true
+  requiresExternalService: true
+  externalServiceType: "MongoDB"
+  dataAccessPattern: "read-write"
+  queryLanguage: "MongoDB Query Language"
+  atlasSupport: true
+  readOnlyModeAvailable: true
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-container-inspection"
+  transportValidationEvidence: "official-documentation-explicit-http-transport-support"
+  decisionRationale: "http-transport-confirmed-with-configurable-host-port"
+  localTestingStatus: "skipped-architecture-mismatch"
+
+# Deployment readiness
+deploymentReadiness:
+  manifestsRequired: true
+  manifestsStatus: "created"
+  nextSteps:
+    - "Deploy to OpenShift cluster for validation"
+    - "Test MongoDB connectivity"
+    - "Validate Atlas tools if API credentials configured"
+  estimatedComplexity: "medium"
+  blockers: []
+
+---
+# Deployment Status: Ready for OpenShift deployment (HTTP transport)
+# Last Updated: 2026-02-18

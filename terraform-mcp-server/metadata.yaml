@@ -1,0 +1,745 @@
+# Terraform MCP Server - Metadata
+# McpServer Schema - HTTP transport supported - SUITABLE for OpenShift deployment
+# NOTE: Beta software - do not use in production environments
+
+id: terraform-mcp-server
+name: "Terraform MCP Server"
+version: "0.4.0"  # Latest version per documentation
+description: "Gain real-time access to current Terraform provider documentation, modules, and policies from the Terraform registry. Supports HCP Terraform and Terraform Enterprise workspace management."
+
+provider:
+  name: "HashiCorp"
+  organization: "HashiCorp, Inc."
+  url: "https://www.hashicorp.com/"
+  contact: "https://github.com/hashicorp/terraform-mcp-server/issues"
+
+license:
+  type: "MPL-2.0"
+  url: "https://github.com/hashicorp/terraform-mcp-server/blob/main/LICENSE"
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/terraform-mcp-server:10-03-2025@sha256:3ee433bce1b3e5856d83e366dbb368ebdd8a73b39670152fd20d2d1506f0c937"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "registry.redhat.io/ubi9/ubi:latest"
+    createdAt: "2025-10-03T22:23:07Z"
+    updatedAt: "2025-10-03T22:23:07Z"
+
+# Official upstream binaries (for reference)
+upstreamArtifacts:
+  - uri: "https://releases.hashicorp.com/terraform-mcp-server"
+    notes: "Official HashiCorp prebuilt binaries available for multiple platforms"
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/hashicorp/terraform-mcp-server"
+sourceCode: "https://github.com/hashicorp/terraform-mcp-server"
+documentationUrl: "https://developer.hashicorp.com/terraform/docs/tools/mcp-server"
+releaseNotes: "https://github.com/hashicorp/terraform-mcp-server/releases"
+
+# Transport configuration - Streamable-HTTP supported
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (default mode)"
+    port: null
+    protocol: "stdio"
+    notes: "Default mode. Invoked via: terraform-mcp-server stdio"
+  - type: "http"
+    description: "Streamable-HTTP server for network deployments"
+    port: 8080
+    protocol: "HTTP/1.1"
+    notes: |
+      - Enabled via TRANSPORT_MODE=streamable-http or 'http' environment variable
+      - Or via command: terraform-mcp-server streamable-http
+      - Default port 8080, configurable via TRANSPORT_PORT
+      - MCP endpoint at /mcp (configurable via MCP_ENDPOINT)
+      - Health check at /health
+      - Supports TLS via MCP_TLS_CERT_FILE and MCP_TLS_KEY_FILE
+      - Built-in rate limiting and CORS support
+      - **RECOMMENDED for OpenShift deployment**
+
+# Deployment characteristics
+deploymentMode: "remote"
+deploymentSuitability: "openshift-compatible"
+deploymentNotes: |
+  SUITABLE for OpenShift/Kubernetes remote deployment
+
+  BETA SOFTWARE - Do not use in production environments per HashiCorp guidance.
+
+  Supported deployment methods:
+  - OpenShift/Kubernetes with HTTP transport (RECOMMENDED)
+  - Local execution via stdio (development/testing)
+
+  HTTP Transport Configuration:
+  - Set TRANSPORT_MODE=streamable-http
+  - Set TRANSPORT_HOST=0.0.0.0 (bind to all interfaces for container use)
+  - Expose port 8080 via Kubernetes Service
+  - Health check available at /health
+  - Configure HCP Terraform token via Secrets (optional, only for workspace management)
+
+  Tool Filtering:
+  - Use --toolsets flag to limit available toolsets (registry, terraform, registry-private)
+  - Default toolset is 'registry' only (safe, read-only)
+  - 'terraform' toolset requires TFE_TOKEN for workspace management
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "HashiCorp (Strategic Red Hat Partner)"
+  secureEndpoint: true
+  sast: null
+  signedImage: false
+  readOnlyTools: false  # terraform toolset includes write operations (create/update/delete workspaces)
+  requiresCredentials: false  # Registry tools work without auth; terraform toolset needs TFE_TOKEN
+  credentialTypes:
+    - "HCP Terraform API Token (optional, for workspace management)"
+  privilegedAccess: false
+
+# Tools exposed by MCP server - organized by toolset
+toolCount: 46
+tools:
+  # Registry Toolset (default, read-only)
+  - name: "search_providers"
+    description: "Search for Terraform providers in the registry"
+    accessType: "read_only"
+    toolset: "registry"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "Search query for providers"
+
+  - name: "get_provider_details"
+    description: "Get details about a specific Terraform provider"
+    accessType: "read_only"
+    toolset: "registry"
+    parameters:
+      - name: "provider"
+        type: "string"
+        required: true
+        description: "Provider namespace/name"
+
+  - name: "get_latest_provider_version"
+    description: "Get the latest version of a Terraform provider"
+    accessType: "read_only"
+    toolset: "registry"
+    parameters:
+      - name: "provider"
+        type: "string"
+        required: true
+        description: "Provider namespace/name"
+
+  - name: "get_provider_capabilities"
+    description: "Get capabilities of a Terraform provider"
+    accessType: "read_only"
+    toolset: "registry"
+    parameters:
+      - name: "provider"
+        type: "string"
+        required: true
+        description: "Provider namespace/name"
+
+  - name: "search_modules"
+    description: "Search for Terraform modules in the registry"
+    accessType: "read_only"
+    toolset: "registry"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "Search query for modules"
+
+  - name: "get_module_details"
+    description: "Get details about a specific Terraform module"
+    accessType: "read_only"
+    toolset: "registry"
+    parameters:
+      - name: "module"
+        type: "string"
+        required: true
+        description: "Module namespace/name/provider"
+
+  - name: "get_latest_module_version"
+    description: "Get the latest version of a Terraform module"
+    accessType: "read_only"
+    toolset: "registry"
+    parameters:
+      - name: "module"
+        type: "string"
+        required: true
+        description: "Module namespace/name/provider"
+
+  - name: "search_policies"
+    description: "Search for Sentinel policies in the registry"
+    accessType: "read_only"
+    toolset: "registry"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "Search query for policies"
+
+  - name: "get_policy_details"
+    description: "Get details about a specific Sentinel policy"
+    accessType: "read_only"
+    toolset: "registry"
+    parameters:
+      - name: "policy"
+        type: "string"
+        required: true
+        description: "Policy identifier"
+
+  # Registry Private Toolset (read-only, requires TFE_TOKEN)
+  - name: "search_private_modules"
+    description: "Search for private Terraform modules in HCP Terraform/TFE"
+    accessType: "read_only"
+    toolset: "registry-private"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "Search query for private modules"
+
+  - name: "get_private_module_details"
+    description: "Get details about a private Terraform module"
+    accessType: "read_only"
+    toolset: "registry-private"
+    parameters:
+      - name: "module"
+        type: "string"
+        required: true
+        description: "Private module identifier"
+
+  - name: "search_private_providers"
+    description: "Search for private Terraform providers in HCP Terraform/TFE"
+    accessType: "read_only"
+    toolset: "registry-private"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "Search query for private providers"
+
+  - name: "get_private_provider_details"
+    description: "Get details about a private Terraform provider"
+    accessType: "read_only"
+    toolset: "registry-private"
+    parameters:
+      - name: "provider"
+        type: "string"
+        required: true
+        description: "Private provider identifier"
+
+  # Terraform Toolset (read-write, requires TFE_TOKEN)
+  - name: "list_terraform_orgs"
+    description: "List HCP Terraform/TFE organizations"
+    accessType: "read_only"
+    toolset: "terraform"
+    parameters: []
+
+  - name: "list_terraform_projects"
+    description: "List projects in a Terraform organization"
+    accessType: "read_only"
+    toolset: "terraform"
+    parameters:
+      - name: "organization"
+        type: "string"
+        required: true
+        description: "Organization name"
+
+  - name: "list_workspaces"
+    description: "List workspaces in a Terraform organization"
+    accessType: "read_only"
+    toolset: "terraform"
+    parameters:
+      - name: "organization"
+        type: "string"
+        required: true
+        description: "Organization name"
+
+  - name: "get_workspace_details"
+    description: "Get details of a specific workspace"
+    accessType: "read_only"
+    toolset: "terraform"
+    parameters:
+      - name: "workspace"
+        type: "string"
+        required: true
+        description: "Workspace name or ID"
+
+  - name: "create_workspace"
+    description: "Create a new workspace in HCP Terraform/TFE"
+    accessType: "read_write"
+    toolset: "terraform"
+    parameters:
+      - name: "organization"
+        type: "string"
+        required: true
+        description: "Organization name"
+      - name: "name"
+        type: "string"
+        required: true
+        description: "Workspace name"
+
+  - name: "create_no_code_workspace"
+    description: "Create a no-code workspace from a module"
+    accessType: "read_write"
+    toolset: "terraform"
+    parameters:
+      - name: "organization"
+        type: "string"
+        required: true
+        description: "Organization name"
+
+  - name: "update_workspace"
+    description: "Update an existing workspace"
+    accessType: "read_write"
+    toolset: "terraform"
+    parameters:
+      - name: "workspace"
+        type: "string"
+        required: true
+        description: "Workspace name or ID"
+
+  - name: "delete_workspace_safely"
+    description: "Safely delete a workspace with confirmation"
+    accessType: "read_write"
+    toolset: "terraform"
+    parameters:
+      - name: "workspace"
+        type: "string"
+        required: true
+        description: "Workspace name or ID"
+
+  - name: "list_runs"
+    description: "List runs in a workspace"
+    accessType: "read_only"
+    toolset: "terraform"
+    parameters:
+      - name: "workspace"
+        type: "string"
+        required: true
+        description: "Workspace name or ID"
+
+  - name: "get_run_details"
+    description: "Get details of a specific run"
+    accessType: "read_only"
+    toolset: "terraform"
+    parameters:
+      - name: "run_id"
+        type: "string"
+        required: true
+        description: "Run ID"
+
+  - name: "create_run"
+    description: "Create a new run in a workspace"
+    accessType: "execute"
+    toolset: "terraform"
+    parameters:
+      - name: "workspace"
+        type: "string"
+        required: true
+        description: "Workspace name or ID"
+
+  - name: "action_run"
+    description: "Perform an action on a run (apply, cancel, discard)"
+    accessType: "execute"
+    toolset: "terraform"
+    parameters:
+      - name: "run_id"
+        type: "string"
+        required: true
+        description: "Run ID"
+      - name: "action"
+        type: "string"
+        required: true
+        description: "Action to perform"
+
+  - name: "list_workspace_variables"
+    description: "List variables in a workspace"
+    accessType: "read_only"
+    toolset: "terraform"
+    parameters:
+      - name: "workspace"
+        type: "string"
+        required: true
+        description: "Workspace name or ID"
+
+  - name: "create_workspace_variable"
+    description: "Create a variable in a workspace"
+    accessType: "read_write"
+    toolset: "terraform"
+    parameters:
+      - name: "workspace"
+        type: "string"
+        required: true
+        description: "Workspace name or ID"
+      - name: "key"
+        type: "string"
+        required: true
+        description: "Variable key"
+
+  - name: "update_workspace_variable"
+    description: "Update a variable in a workspace"
+    accessType: "read_write"
+    toolset: "terraform"
+    parameters:
+      - name: "workspace"
+        type: "string"
+        required: true
+        description: "Workspace name or ID"
+
+  - name: "list_variable_sets"
+    description: "List variable sets in an organization"
+    accessType: "read_only"
+    toolset: "terraform"
+    parameters:
+      - name: "organization"
+        type: "string"
+        required: true
+        description: "Organization name"
+
+  - name: "create_variable_set"
+    description: "Create a new variable set"
+    accessType: "read_write"
+    toolset: "terraform"
+    parameters:
+      - name: "organization"
+        type: "string"
+        required: true
+        description: "Organization name"
+
+  - name: "create_variable_in_variable_set"
+    description: "Create a variable in a variable set"
+    accessType: "read_write"
+    toolset: "terraform"
+    parameters:
+      - name: "variable_set_id"
+        type: "string"
+        required: true
+        description: "Variable set ID"
+
+  - name: "delete_variable_in_variable_set"
+    description: "Delete a variable from a variable set"
+    accessType: "read_write"
+    toolset: "terraform"
+    parameters:
+      - name: "variable_id"
+        type: "string"
+        required: true
+        description: "Variable ID"
+
+  - name: "attach_variable_set_to_workspaces"
+    description: "Attach a variable set to workspaces"
+    accessType: "read_write"
+    toolset: "terraform"
+    parameters:
+      - name: "variable_set_id"
+        type: "string"
+        required: true
+        description: "Variable set ID"
+
+  - name: "detach_variable_set_from_workspaces"
+    description: "Detach a variable set from workspaces"
+    accessType: "read_write"
+    toolset: "terraform"
+    parameters:
+      - name: "variable_set_id"
+        type: "string"
+        required: true
+        description: "Variable set ID"
+
+  - name: "create_workspace_tags"
+    description: "Create tags for a workspace"
+    accessType: "read_write"
+    toolset: "terraform"
+    parameters:
+      - name: "workspace"
+        type: "string"
+        required: true
+        description: "Workspace name or ID"
+
+  - name: "read_workspace_tags"
+    description: "Read tags for a workspace"
+    accessType: "read_only"
+    toolset: "terraform"
+    parameters:
+      - name: "workspace"
+        type: "string"
+        required: true
+        description: "Workspace name or ID"
+
+  - name: "attach_policy_set_to_workspaces"
+    description: "Attach a policy set to workspaces"
+    accessType: "read_write"
+    toolset: "terraform"
+    parameters:
+      - name: "policy_set_id"
+        type: "string"
+        required: true
+        description: "Policy set ID"
+
+  - name: "get_token_permissions"
+    description: "Get permissions for the current API token"
+    accessType: "read_only"
+    toolset: "terraform"
+    parameters: []
+
+  - name: "list_stacks"
+    description: "List stacks in an organization"
+    accessType: "read_only"
+    toolset: "terraform"
+    parameters:
+      - name: "organization"
+        type: "string"
+        required: true
+        description: "Organization name"
+
+  - name: "get_stack_details"
+    description: "Get details of a specific stack"
+    accessType: "read_only"
+    toolset: "terraform"
+    parameters:
+      - name: "stack_id"
+        type: "string"
+        required: true
+        description: "Stack ID"
+
+  - name: "list_workspace_policy_sets"
+    description: "List policy sets attached to a workspace"
+    accessType: "read_only"
+    toolset: "terraform"
+    parameters:
+      - name: "workspace"
+        type: "string"
+        required: true
+        description: "Workspace name or ID"
+
+# Toolsets summary
+toolsets:
+  - name: "registry"
+    description: "Public Terraform Registry tools (search providers, modules, policies)"
+    toolCount: 9
+    accessPattern: "read-only"
+    requiresAuth: false
+    default: true
+  - name: "registry-private"
+    description: "Private Registry tools for HCP Terraform/TFE"
+    toolCount: 4
+    accessPattern: "read-only"
+    requiresAuth: true
+    default: false
+  - name: "terraform"
+    description: "HCP Terraform/TFE workspace management tools"
+    toolCount: 33
+    accessPattern: "mixed (read-only, read-write, execute)"
+    requiresAuth: true
+    default: false
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: 8080
+  defaultArgs: ["streamable-http"]
+
+  requiredEnvironmentVariables:
+    - name: "TRANSPORT_MODE"
+      description: "Transport protocol mode (stdio, streamable-http, http)"
+      type: "config"
+      required: true
+      example: "streamable-http"
+      notes: "Set to 'streamable-http' for OpenShift deployment"
+    - name: "TRANSPORT_HOST"
+      description: "HTTP server bind address"
+      type: "config"
+      required: true
+      example: "0.0.0.0"
+      notes: "Must be 0.0.0.0 for container deployments (not 127.0.0.1)"
+
+  optionalEnvironmentVariables:
+    - name: "TRANSPORT_PORT"
+      description: "HTTP server port"
+      type: "config"
+      required: false
+      default: "8080"
+      example: "8080"
+    - name: "MCP_ENDPOINT"
+      description: "HTTP endpoint path for MCP protocol"
+      type: "config"
+      required: false
+      default: "/mcp"
+    - name: "MCP_SESSION_MODE"
+      description: "Session mode (stateful or stateless)"
+      type: "config"
+      required: false
+      default: "stateful"
+    - name: "MCP_CORS_MODE"
+      description: "CORS mode (strict, development, disabled)"
+      type: "config"
+      required: false
+      default: "strict"
+    - name: "MCP_ALLOWED_ORIGINS"
+      description: "CORS allowed origins (comma-separated)"
+      type: "config"
+      required: false
+      default: ""
+    - name: "MCP_RATE_LIMIT_GLOBAL"
+      description: "Global rate limit (rps:burst format)"
+      type: "config"
+      required: false
+      default: "10:20"
+    - name: "MCP_RATE_LIMIT_SESSION"
+      description: "Per-session rate limit (rps:burst format)"
+      type: "config"
+      required: false
+      default: "5:10"
+    - name: "TFE_ADDRESS"
+      description: "HCP Terraform or Terraform Enterprise endpoint"
+      type: "config"
+      required: false
+      default: "https://app.terraform.io"
+      notes: "Only needed for terraform and registry-private toolsets"
+    - name: "TFE_TOKEN"
+      description: "HCP Terraform/TFE API authentication token"
+      type: "secret"
+      required: false
+      notes: "Required for terraform and registry-private toolsets. Not needed for public registry tools."
+    - name: "TFE_SKIP_TLS_VERIFY"
+      description: "Skip TLS verification for TFE connection"
+      type: "config"
+      required: false
+      default: "false"
+    - name: "ENABLE_TF_OPERATIONS"
+      description: "Enable approval-required Terraform operations"
+      type: "config"
+      required: false
+      default: "false"
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "128Mi"
+    recommended:
+      cpu: "250m"
+      memory: "256Mi"
+    high:
+      cpu: "500m"
+      memory: "512Mi"
+    notes: "Lightweight Go binary. Minimal resources needed for registry queries."
+
+  healthEndpoints:
+    liveness: "/health"
+    readiness: "/health"
+    startup: "/health"
+    notes: "Health check endpoint available at /health on HTTP transport port"
+
+  capabilities:
+    network: true
+    filesystem: false
+    gpu: false
+    privileges: []
+
+# Network endpoints
+endpoints:
+  - name: "mcp-http"
+    port: 8080
+    protocol: "HTTP"
+    path: "/mcp"
+    description: "MCP Streamable-HTTP endpoint"
+    transportType: "http"
+  - name: "health"
+    port: 8080
+    protocol: "HTTP"
+    path: "/health"
+    description: "Health check endpoint"
+
+# External dependencies
+externalDependencies:
+  - name: "Terraform Registry"
+    type: "api"
+    required: true
+    description: "Public Terraform Registry API for provider/module/policy queries"
+    connectionMethod: "HTTPS"
+    authenticationRequired: false
+    url: "https://registry.terraform.io"
+  - name: "HCP Terraform / Terraform Enterprise"
+    type: "api"
+    required: false
+    description: "HCP Terraform or TFE API for workspace management (terraform and registry-private toolsets)"
+    connectionMethod: "HTTPS"
+    authenticationRequired: true
+    url: "https://app.terraform.io"
+
+# Tags and categorization
+tags:
+  - "terraform"
+  - "hashicorp"
+  - "infrastructure-as-code"
+  - "iac"
+  - "registry"
+  - "providers"
+  - "modules"
+  - "workspaces"
+  - "hcp-terraform"
+  - "sentinel"
+  - "policies"
+  - "arch:amd64"
+  - "transport:http"
+  - "transport:stdio"
+  - "http-supported"
+  - "openshift-ready"
+  - "provider:hashicorp"
+  - "redhat-ubi9-base"
+  - "golang"
+  - "beta"
+
+# Status and support
+status: "ready-for-deployment"
+statusReason: "HTTP transport supported - suitable for OpenShift deployment. Beta software."
+supportTier: "partner"  # HashiCorp is strategic Red Hat partner
+upstreamSupport: "https://github.com/hashicorp/terraform-mcp-server/issues"
+betaNotice: "Beta software - do not use in production environments per HashiCorp guidance"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "unknown"
+  compatibleGatewayVersions: []
+
+# Additional metadata
+customMetadata:
+  transportModes: ["stdio", "streamable-http"]
+  defaultTransport: "stdio"
+  recommendedTransport: "streamable-http"
+  baseImageProvider: "Red Hat"
+  baseImageType: "UBI 9"
+  language: "Go"
+  openShiftCompatible: true
+  kubernetesCompatible: true
+  requiresExternalService: true
+  externalServiceType: "Terraform Registry API"
+  dataAccessPattern: "mixed"
+  defaultToolset: "registry"
+  availableToolsets: ["registry", "registry-private", "terraform"]
+  betaSoftware: true
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-registry-inspection"
+  transportValidationEvidence: "official-documentation-explicit-streamable-http-support-with-health-endpoint"
+  localTestingStatus: "skipped-architecture-mismatch"
+
+# Deployment readiness
+deploymentReadiness:
+  manifestsRequired: true
+  manifestsStatus: "complete"
+  blockers: []
+
+---
+# Deployment Status: Ready for OpenShift deployment (HTTP transport)
+# Last Updated: 2026-02-18

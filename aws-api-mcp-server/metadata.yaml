@@ -1,0 +1,223 @@
+# AWS API MCP Server - Metadata
+# McpServer Schema - stdio-only server (not suitable for OpenShift deployment)
+
+id: aws-api-mcp-server
+name: "AWS API MCP Server"
+version: "1.0.0"  # Based on image build date 2025-10-01
+description: "Enable AI assistants to interact with AWS services and resources through AWS CLI commands"
+
+provider:
+  name: "Amazon Web Services (AWS)"
+  organization: "AWS Labs"
+  url: "https://aws.amazon.com/"
+  contact: "https://github.com/awslabs/mcp/issues"
+
+license:
+  type: "Unknown"
+  url: null
+  notes: "License not specified in available documentation"
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/awslabs/aws-api-mcp-server:10-01-2025@sha256:de2b895d6f7ef28512a4a3dcb63aa760cf20ee7dd49ab4346f167632a0fe4ac3"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "registry.redhat.io/ubi8/python-312:latest"
+    createdAt: "2025-10-01T18:56:16Z"
+    updatedAt: "2025-10-01T18:56:16Z"
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/awslabs/mcp"
+sourceCode: "https://github.com/awslabs/mcp"
+documentationUrl: "https://github.com/awslabs/mcp"
+releaseNotes: null
+
+# Transport configuration - CRITICAL LIMITATION
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (stdio-only)"
+    port: null
+    protocol: "stdio"
+    notes: |
+      - Official documentation states: "The MCP servers in this repository are designed to support stdio only"
+      - SSE support was removed on May 26th, 2025
+      - HTTP transport is planned but not yet available
+      - Port 8080 is exposed in container but not used
+
+# Deployment characteristics
+deploymentMode: "local"  # Cannot be deployed remotely due to stdio-only transport
+deploymentSuitability: "local-only"
+deploymentNotes: |
+  ❌ NOT suitable for OpenShift/Kubernetes remote deployment
+
+  Reason: stdio-only transport cannot operate as a network service.
+
+  Supported deployment methods:
+  - Local execution via uvx
+  - MCP client stdio integration (Claude Desktop, VS Code, etc.)
+  - Container with stdio piping
+
+  Blocked until: HTTP or SSE transport support is implemented upstream.
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "AWS Labs"
+  secureEndpoint: false  # No network endpoint
+  sast: null  # Unknown if SAST scanning performed
+  signedImage: false  # Image digest available but not signed
+  readOnlyTools: false  # Includes execute operations
+  requiresCredentials: true
+  credentialTypes:
+    - "AWS Access Key ID"
+    - "AWS Secret Access Key"
+  privilegedAccess: false
+
+# Tools - enumeration requires local execution
+toolCount: null  # Unknown - requires local server execution to enumerate
+tools: []  # Tool list requires stdio connection to server for discovery
+
+toolsNotes: |
+  Tool enumeration requires running the server locally via stdio and querying available tools.
+
+  Expected tool categories based on "AWS API" description:
+  - AWS CLI command execution tools
+  - AWS service interaction tools (EC2, S3, Lambda, RDS, etc.)
+  - AWS resource query tools
+
+  Access types expected:
+  - read_only: Describe*, List*, Get* operations
+  - execute: Create*, Delete*, Update*, Modify* operations
+
+  Security warning: AI agents can execute AWS CLI commands. Use restrictive IAM policies.
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: null  # stdio-only, no network port
+  defaultArgs: []
+
+  requiredEnvironmentVariables:
+    - name: "AWS_ACCESS_KEY_ID"
+      description: "AWS access key ID for authentication"
+      type: "secret"
+      required: true
+    - name: "AWS_SECRET_ACCESS_KEY"
+      description: "AWS secret access key for authentication"
+      type: "secret"
+      required: true
+    - name: "AWS_DEFAULT_REGION"
+      description: "Default AWS region for API calls"
+      type: "config"
+      required: true
+      example: "us-east-1"
+
+  optionalEnvironmentVariables:
+    - name: "AWS_SESSION_TOKEN"
+      description: "AWS session token for temporary credentials"
+      type: "secret"
+      required: false
+    - name: "AWS_PROFILE"
+      description: "Named AWS CLI profile to use"
+      type: "config"
+      required: false
+    - name: "AWS_CONFIG_FILE"
+      description: "Custom AWS config file location"
+      type: "config"
+      required: false
+    - name: "AWS_SHARED_CREDENTIALS_FILE"
+      description: "Custom AWS credentials file location"
+      type: "config"
+      required: false
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "128Mi"
+    recommended:
+      cpu: "250m"
+      memory: "256Mi"
+    high:
+      cpu: "500m"
+      memory: "512Mi"
+
+  healthEndpoints:
+    liveness: null  # stdio-only, no HTTP health endpoint
+    readiness: null  # stdio-only, no HTTP health endpoint
+    startup: null
+
+  capabilities:
+    network: false  # stdio-only
+    filesystem: false
+    gpu: false
+    privileges: []
+
+# Network endpoints - not applicable for stdio
+endpoints: []
+
+# Tags and categorization
+tags:
+  - "aws"
+  - "cloud"
+  - "infrastructure"
+  - "cli"
+  - "aws-api"
+  - "ec2"
+  - "s3"
+  - "lambda"
+  - "arch:amd64"
+  - "transport:stdio"
+  - "stdio-only"
+  - "local-execution-only"
+  - "requires-aws-credentials"
+  - "provider:aws"
+  - "redhat-ubi-base"
+  - "python-312"
+
+# Status and support
+status: "deferred"
+statusReason: "stdio-only transport - not suitable for OpenShift remote deployment"
+supportTier: "partner"  # AWS is strategic Red Hat partner
+upstreamSupport: "https://github.com/awslabs/mcp/issues"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "unknown"
+  compatibleGatewayVersions: []  # Cannot integrate with Gateway (stdio-only)
+
+# Additional metadata
+customMetadata:
+  sseRemovalDate: "2025-05-26"
+  httpSupportStatus: "planned-not-available"
+  transportRoadmap: "HTTP (streamable) transport in development"
+  baseImageProvider: "Red Hat"
+  baseImageType: "UBI 8"
+  pythonVersion: "3.12"
+  awsCliRequired: true
+  recommendedDeployment: "local-uvx"
+  openShiftCompatible: false
+  kubernetesCompatible: false
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-container-inspection"
+  transportValidationEvidence: "official-documentation-explicit-stdio-only-statement"
+  decisionRationale: "stdio-only-confirmed-via-documentation-sse-removed-http-planned"
+
+# Future considerations
+futureConsiderations:
+  - "Monitor upstream for HTTP transport implementation"
+  - "Re-evaluate when HTTP support becomes available"
+  - "Consider filing enhancement request for HTTP/SSE transport"
+  - "Update metadata when new image tags with HTTP support are released"
+  - "Add tool enumeration when local execution is performed"
+
+---
+# Deployment Status: ❌ Deferred (stdio-only limitation)
+# Last Updated: 2026-02-18

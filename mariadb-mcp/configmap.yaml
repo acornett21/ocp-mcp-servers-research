@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mariadb-mcp-config
+  namespace: mcp-servers
+  labels:
+    app: mariadb-mcp
+    app.kubernetes.io/name: mariadb-mcp
+    app.kubernetes.io/component: configuration
+    provider: mariadb
+data:
+  # =============================================================================
+  # MariaDB Connection Configuration (Non-Sensitive)
+  # =============================================================================
+
+  # MariaDB server hostname
+  # Example: mariadb.example.com or mariadb.prod.internal
+  db-host: "mariadb.example.com"
+
+  # MariaDB server port
+  db-port: "3306"
+
+  # =============================================================================
+  # MCP Server Configuration
+  # =============================================================================
+
+  # Enforce read-only mode for SQL queries
+  # Set to "true" for production (recommended)
+  # Set to "false" to allow write operations
+  mcp-read-only: "true"
+
+  # Maximum database connection pool size
+  mcp-max-pool-size: "10"
+
+  # =============================================================================
+  # Optional Configuration
+  # =============================================================================
+
+  # Default database name (uncomment if needed)
+  # db-name: "mydb"
+
+  # Character encoding (uncomment if needed)
+  # db-charset: "utf8mb4"
+
+  # Embedding provider (uncomment to enable vector tools)
+  # Options: openai, gemini, huggingface
+  # embedding-provider: "openai"
+
+  # Hugging Face model (uncomment if using huggingface provider)
+  # hf-model: "sentence-transformers/all-MiniLM-L6-v2"

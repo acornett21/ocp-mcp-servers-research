@@ -1,0 +1,166 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mariadb-mcp
+  namespace: mcp-servers
+  labels:
+    app: mariadb-mcp
+    app.kubernetes.io/name: mariadb-mcp
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: mariadb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mariadb-mcp
+  template:
+    metadata:
+      labels:
+        app: mariadb-mcp
+        app.kubernetes.io/name: mariadb-mcp
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: mariadb
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (single-arch image)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: mariadb-mcp
+        image: quay.io/mcp-servers/mariadb-mcp:10-3-2025@sha256:95c179d08dad661bfb8fc0f6959976f9ad3f90d70a8ccb831978958e58bca73e
+        imagePullPolicy: IfNotPresent  # Large image - avoid repeated pulls
+
+        # Command-line arguments for transport configuration
+        args:
+        - "--transport"
+        - "http"
+        - "--host"
+        - "0.0.0.0"
+        - "--port"
+        - "9001"
+        - "--path"
+        - "/mcp"
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false  # Python may need writable filesystem for temp/cache files
+          runAsNonRoot: true
+
+        # Port for HTTP transport
+        ports:
+        - containerPort: 9001
+          name: http
+          protocol: TCP
+
+        # Environment variables from Secret (MariaDB credentials)
+        env:
+        - name: DB_USER
+          valueFrom:
+            secretKeyRef:
+              name: mariadb-mcp-credentials
+              key: db-user
+        - name: DB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mariadb-mcp-credentials
+              key: db-password
+
+        # Environment variables from ConfigMap (connection and settings)
+        - name: DB_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: mariadb-mcp-config
+              key: db-host
+        - name: DB_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: mariadb-mcp-config
+              key: db-port
+        - name: MCP_READ_ONLY
+          valueFrom:
+            configMapKeyRef:
+              name: mariadb-mcp-config
+              key: mcp-read-only
+        - name: MCP_MAX_POOL_SIZE
+          valueFrom:
+            configMapKeyRef:
+              name: mariadb-mcp-config
+              key: mcp-max-pool-size
+
+        # Volume mounts for writable cache
+        volumeMounts:
+        - name: tmp-cache
+          mountPath: /tmp
+        - name: app-cache
+          mountPath: /opt/app-root/src/.cache
+
+        # Resource limits and requests (recommended tier)
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "1Gi"
+          limits:
+            cpu: "1000m"
+            memory: "2Gi"
+
+        # Liveness probe (TCP socket - no HTTP health endpoint available)
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (TCP socket - no HTTP health endpoint available)
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (allow extra time for large image initialization)
+        startupProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 15
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 30  # 300 seconds total (30 * 10s)
+          successThreshold: 1
+
+      # Volumes for writable cache
+      volumes:
+      - name: tmp-cache
+        emptyDir: {}
+      - name: app-cache
+        emptyDir: {}
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

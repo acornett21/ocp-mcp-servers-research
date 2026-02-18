@@ -1,0 +1,466 @@
+id: alibaba-cloud-ops-mcp-server
+name: Alibaba Cloud OPS MCP Server
+description: >
+  Model Context Protocol (MCP) server that provides seamless integration with Alibaba Cloud APIs,
+  enabling AI assistants to operate resources on Alibaba Cloud. Supports ECS, Cloud Monitor, OOS,
+  OSS, VPC, RDS and other widely used cloud products.
+version: 0.9.1
+provider:
+  name: Alibaba Cloud (Aliyun)
+  url: https://www.alibabacloud.com
+license: Apache-2.0
+repositoryUrl: https://github.com/aliyun/alibaba-cloud-ops-mcp-server
+sourceCode: https://github.com/aliyun/alibaba-cloud-ops-mcp-server
+documentationUrl: https://github.com/aliyun/alibaba-cloud-ops-mcp-server/blob/main/README.md
+
+tags:
+  - cloud-management
+  - alibaba-cloud
+  - infrastructure
+  - ecs
+  - rds
+  - oss
+  - vpc
+  - monitoring
+  - arch:amd64
+
+securityIndicators:
+  verifiedSource: true
+  secureEndpoint: false
+  sast: false
+  readOnlyTools: false
+
+deploymentMode: local
+
+artifacts:
+  - uri: quay.io/mcp-servers/alibaba-cloud-ops-mcp-server:09-30-2025@sha256:a4c21de6961e78d378a01ac3b89d7355b39c024edbbefac5b4b4a9d1961e5b44
+    createdAt: "2025-09-30T22:35:54.908605314Z"
+    updatedAt: "2025-09-30T22:35:54.908605314Z"
+    architectures:
+      - linux/amd64
+    multiArchSupport: false
+
+transports:
+  - type: stdio
+    description: Standard input/output transport using uvx (LOCAL EXECUTION ONLY - not suitable for remote OpenShift deployment)
+
+toolCount: 38
+
+tools:
+  # ECS Management Tools
+  - name: RunCommand
+    description: Execute commands on ECS instances
+    accessType: execute
+    parameters:
+      - name: instanceId
+        type: string
+        required: true
+        description: The ID of the ECS instance
+      - name: command
+        type: string
+        required: true
+        description: The command to execute
+
+  - name: StartInstances
+    description: Start one or more ECS instances
+    accessType: read_write
+    parameters:
+      - name: instanceIds
+        type: array
+        required: true
+        description: List of instance IDs to start
+
+  - name: StopInstances
+    description: Stop one or more ECS instances
+    accessType: read_write
+    parameters:
+      - name: instanceIds
+        type: array
+        required: true
+        description: List of instance IDs to stop
+
+  - name: RebootInstances
+    description: Reboot one or more ECS instances
+    accessType: read_write
+    parameters:
+      - name: instanceIds
+        type: array
+        required: true
+        description: List of instance IDs to reboot
+
+  - name: DescribeInstances
+    description: Query ECS instance information
+    accessType: read_only
+    parameters:
+      - name: regionId
+        type: string
+        required: false
+        description: The region ID
+
+  - name: DescribeRegions
+    description: Query available Alibaba Cloud regions
+    accessType: read_only
+    parameters: []
+
+  - name: DescribeZones
+    description: Query available zones in a region
+    accessType: read_only
+    parameters:
+      - name: regionId
+        type: string
+        required: true
+        description: The region ID
+
+  - name: DescribeAvailableResource
+    description: Query available resources in a zone
+    accessType: read_only
+    parameters:
+      - name: regionId
+        type: string
+        required: true
+        description: The region ID
+
+  - name: DescribeImages
+    description: Query available ECS images
+    accessType: read_only
+    parameters:
+      - name: regionId
+        type: string
+        required: false
+        description: The region ID
+
+  - name: DescribeSecurityGroups
+    description: Query security group information
+    accessType: read_only
+    parameters:
+      - name: regionId
+        type: string
+        required: false
+        description: The region ID
+
+  - name: RunInstances
+    description: Create and start new ECS instances
+    accessType: read_write
+    parameters:
+      - name: regionId
+        type: string
+        required: true
+        description: The region ID
+      - name: imageId
+        type: string
+        required: true
+        description: The image ID
+      - name: instanceType
+        type: string
+        required: true
+        description: The instance type
+
+  - name: DeleteInstances
+    description: Delete ECS instances
+    accessType: read_write
+    parameters:
+      - name: instanceIds
+        type: array
+        required: true
+        description: List of instance IDs to delete
+
+  - name: ResetPassword
+    description: Reset the password for an ECS instance
+    accessType: read_write
+    parameters:
+      - name: instanceId
+        type: string
+        required: true
+        description: The instance ID
+      - name: password
+        type: string
+        required: true
+        description: The new password
+
+  - name: ReplaceSystemDisk
+    description: Replace the system disk of an ECS instance
+    accessType: read_write
+    parameters:
+      - name: instanceId
+        type: string
+        required: true
+        description: The instance ID
+      - name: imageId
+        type: string
+        required: true
+        description: The new image ID
+
+  # VPC Management Tools
+  - name: DescribeVpcs
+    description: Query VPC information
+    accessType: read_only
+    parameters:
+      - name: regionId
+        type: string
+        required: false
+        description: The region ID
+
+  - name: DescribeVSwitches
+    description: Query VSwitch information
+    accessType: read_only
+    parameters:
+      - name: regionId
+        type: string
+        required: false
+        description: The region ID
+
+  # RDS Management Tools
+  - name: DescribeDBInstances
+    description: Query RDS database instance information
+    accessType: read_only
+    parameters:
+      - name: regionId
+        type: string
+        required: false
+        description: The region ID
+
+  - name: StartDBInstances
+    description: Start RDS database instances
+    accessType: read_write
+    parameters:
+      - name: dbInstanceId
+        type: string
+        required: true
+        description: The database instance ID
+
+  - name: StopDBInstances
+    description: Stop RDS database instances
+    accessType: read_write
+    parameters:
+      - name: dbInstanceId
+        type: string
+        required: true
+        description: The database instance ID
+
+  - name: RestartDBInstances
+    description: Restart RDS database instances
+    accessType: read_write
+    parameters:
+      - name: dbInstanceId
+        type: string
+        required: true
+        description: The database instance ID
+
+  # OSS Management Tools
+  - name: ListBuckets
+    description: List all OSS buckets
+    accessType: read_only
+    parameters: []
+
+  - name: PutBucket
+    description: Create a new OSS bucket
+    accessType: read_write
+    parameters:
+      - name: bucketName
+        type: string
+        required: true
+        description: The name of the bucket to create
+
+  - name: DeleteBucket
+    description: Delete an OSS bucket
+    accessType: read_write
+    parameters:
+      - name: bucketName
+        type: string
+        required: true
+        description: The name of the bucket to delete
+
+  - name: ListObjects
+    description: List objects in an OSS bucket
+    accessType: read_only
+    parameters:
+      - name: bucketName
+        type: string
+        required: true
+        description: The name of the bucket
+
+  # Cloud Monitor Tools
+  - name: GetCpuUsageData
+    description: Get CPU usage monitoring data
+    accessType: read_only
+    parameters:
+      - name: instanceId
+        type: string
+        required: true
+        description: The instance ID
+
+  - name: GetCpuLoadavgData
+    description: Get CPU load average monitoring data
+    accessType: read_only
+    parameters:
+      - name: instanceId
+        type: string
+        required: true
+        description: The instance ID
+
+  - name: GetCpuloadavg5mData
+    description: Get 5-minute CPU load average monitoring data
+    accessType: read_only
+    parameters:
+      - name: instanceId
+        type: string
+        required: true
+        description: The instance ID
+
+  - name: GetCpuloadavg15mData
+    description: Get 15-minute CPU load average monitoring data
+    accessType: read_only
+    parameters:
+      - name: instanceId
+        type: string
+        required: true
+        description: The instance ID
+
+  - name: GetMemUsedData
+    description: Get memory used monitoring data
+    accessType: read_only
+    parameters:
+      - name: instanceId
+        type: string
+        required: true
+        description: The instance ID
+
+  - name: GetMemUsageData
+    description: Get memory usage monitoring data
+    accessType: read_only
+    parameters:
+      - name: instanceId
+        type: string
+        required: true
+        description: The instance ID
+
+  - name: GetDiskUsageData
+    description: Get disk usage monitoring data
+    accessType: read_only
+    parameters:
+      - name: instanceId
+        type: string
+        required: true
+        description: The instance ID
+
+  - name: GetDiskTotalData
+    description: Get total disk space monitoring data
+    accessType: read_only
+    parameters:
+      - name: instanceId
+        type: string
+        required: true
+        description: The instance ID
+
+  - name: GetDiskUsedData
+    description: Get used disk space monitoring data
+    accessType: read_only
+    parameters:
+      - name: instanceId
+        type: string
+        required: true
+        description: The instance ID
+
+  # Application Deployment Tools (OOS)
+  - name: OOS_CodeDeploy
+    description: Deploy application code using OOS
+    accessType: execute
+    parameters:
+      - name: deploymentConfig
+        type: object
+        required: true
+        description: Deployment configuration
+
+  - name: OOS_GetDeployStatus
+    description: Get deployment status from OOS
+    accessType: read_only
+    parameters:
+      - name: deploymentId
+        type: string
+        required: true
+        description: The deployment ID
+
+  - name: OOS_GetLastDeploymentInfo
+    description: Get last deployment information from OOS
+    accessType: read_only
+    parameters: []
+
+  # Local Operations Tools
+  - name: LOCAL_ListDirectory
+    description: List directory contents on local system
+    accessType: read_only
+    parameters:
+      - name: path
+        type: string
+        required: true
+        description: The directory path
+
+  - name: LOCAL_RunShellScript
+    description: Execute shell script on local system
+    accessType: execute
+    parameters:
+      - name: script
+        type: string
+        required: true
+        description: The shell script to execute
+
+  - name: LOCAL_AnalyzeDeployStack
+    description: Analyze deployment stack configuration
+    accessType: read_only
+    parameters:
+      - name: stackConfig
+        type: object
+        required: true
+        description: Stack configuration to analyze
+
+runtimeMetadata:
+  language: python
+  languageVersion: "3.12"
+  defaultPort: 8080
+  alternativePorts:
+    - 8000
+  defaultArgs: []
+  requiredEnvironmentVariables:
+    - name: ALIBABA_CLOUD_ACCESS_KEY_ID
+      description: Alibaba Cloud Access Key ID for API authentication
+      source: secret
+    - name: ALIBABA_CLOUD_ACCESS_KEY_SECRET
+      description: Alibaba Cloud Access Key Secret for API authentication
+      source: secret
+  optionalEnvironmentVariables:
+    - name: ALIBABA_CLOUD_REGION
+      description: Default Alibaba Cloud region for operations
+      defaultValue: cn-hangzhou
+  recommendedResources:
+    minimal:
+      cpu: 100m
+      memory: 128Mi
+    recommended:
+      cpu: 250m
+      memory: 256Mi
+    high:
+      cpu: 500m
+      memory: 512Mi
+  healthEndpoints:
+    liveness: null
+    readiness: null
+  capabilities:
+    network: required
+    filesystem: read-write
+    gpu: false
+
+endpoints: []
+
+notes:
+  - Container image built on Red Hat UBI8 Python 3.12 base image
+  - "**DEPLOYMENT LIMITATION**: Only supports stdio transport (local execution via uvx)"
+  - "**NOT SUITABLE** for OpenShift remote deployment - no HTTP/SSE transport support"
+  - Ports 8000 and 8080 exposed by base image but NOT used by MCP server application
+  - Designed for local desktop IDE integration (Cursor, Cline, etc.)
+  - Includes both cloud resource management and local operations tools
+  - Requires Alibaba Cloud credentials for cloud operations
+  - Local operations tools may need additional security considerations for production
+  - Image created 2025-09-30, version 0.9.1 from GitHub
+  - Container runs as non-root user 'app'
+  - OpenShift deployment tested 2026-02-18 - FAILED due to stdio-only transport
+  - "RECOMMENDATION: Use local execution with uvx OR request upstream HTTP/SSE support"

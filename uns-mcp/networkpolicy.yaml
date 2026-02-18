@@ -1,0 +1,102 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: uns-mcp
+  namespace: mcp-servers
+  labels:
+    app: uns-mcp
+    app.kubernetes.io/name: uns-mcp
+    app.kubernetes.io/component: network-policy
+    provider: unstructured
+spec:
+  podSelector:
+    matchLabels:
+      app: uns-mcp
+
+  policyTypes:
+  - Ingress
+  - Egress
+
+  # =============================================================================
+  # Ingress Rules - Who can connect to this MCP server
+  # =============================================================================
+  ingress:
+  # Allow traffic from pods in the same namespace (mcp-servers)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-servers
+    ports:
+    - protocol: TCP
+      port: 8080
+
+  # Allow traffic from OpenShift AI namespace
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          opendatahub.io/dashboard: "true"
+    ports:
+    - protocol: TCP
+      port: 8080
+
+  # Allow traffic from MCP Gateway namespace (if deployed separately)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-gateway
+    ports:
+    - protocol: TCP
+      port: 8080
+
+  # =============================================================================
+  # Egress Rules - Where this MCP server can connect
+  # =============================================================================
+  egress:
+  # CRITICAL: Allow DNS resolution with empty namespaceSelector
+  # This is required for Kubernetes DNS to work properly
+  # DO NOT use matchLabels: name: openshift-dns - it will break DNS
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+
+  # Allow HTTPS to external APIs (Unstructured API, cloud providers, Firecrawl)
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 443
+
+  # Allow HTTP (if needed for external services)
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 80
+
+---
+# =============================================================================
+# NetworkPolicy Notes
+# =============================================================================
+#
+# DNS Resolution Fix:
+# - MUST use `namespaceSelector: {}` (empty) for DNS egress
+# - This allows DNS queries to openshift-dns namespace
+# - DO NOT use `matchLabels: name: openshift-dns` - it will fail
+#
+# External API Access:
+# - Unstructured API (api.unstructured.io) - port 443
+# - Firecrawl API (if configured) - port 443
+# - Cloud provider APIs (AWS S3, Azure, Google) - port 443
+# - All external APIs use HTTPS (port 443)
+#
+# Ingress from OpenShift AI:
+# - Adjust namespace selector based on your OpenShift AI installation
+# - Labels may vary: opendatahub.io/dashboard, redhat-ods-applications, etc.
+# - Check your OpenShift AI namespace labels:
+#   oc get namespace <openshift-ai-namespace> --show-labels
+#
+# =============================================================================

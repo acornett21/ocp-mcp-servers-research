@@ -1,0 +1,45 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: azure-mcp-server-config
+  namespace: mcp-servers
+  labels:
+    app: azure-mcp-server
+    app.kubernetes.io/name: azure-mcp-server
+    app.kubernetes.io/component: configuration
+    provider: microsoft
+data:
+  # =============================================================================
+  # Azure Configuration (Non-Sensitive)
+  # =============================================================================
+
+  # Default Azure subscription ID (optional - can be set per-request)
+  # azure-subscription-id: "YOUR_SUBSCRIPTION_ID"
+
+  # =============================================================================
+  # Telemetry Configuration
+  # =============================================================================
+
+  # Disable all telemetry collection (set to "false" to disable)
+  azure-mcp-collect-telemetry: "false"
+
+  # =============================================================================
+  # Server Mode Configuration
+  # =============================================================================
+  # Server mode options: namespace (default), consolidated, all, single
+  # Namespace mode exposes tools grouped by Azure service namespace
+  # server-mode: "namespace"
+
+  # Specific namespaces to expose (space-separated)
+  # Example: "storage keyvault cosmos"
+  # server-namespaces: "storage keyvault cosmos monitor sql"
+
+  # =============================================================================
+  # Optional Configuration
+  # =============================================================================
+
+  # Read-only mode (set to "true" to prevent write operations)
+  # read-only: "false"
+
+  # Debug mode (set to "true" for verbose logging)
+  # debug: "false"

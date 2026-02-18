@@ -1,0 +1,41 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloud-run-mcp-config
+  namespace: mcp-servers
+  labels:
+    app: cloud-run-mcp
+    app.kubernetes.io/name: cloud-run-mcp
+    app.kubernetes.io/component: configuration
+    provider: google
+data:
+  # =============================================================================
+  # GCP Project Configuration
+  # =============================================================================
+
+  # Default GCP project ID for Cloud Run operations
+  google-cloud-project: "YOUR_GCP_PROJECT_ID"
+
+  # Default GCP region for Cloud Run deployments
+  # Common regions: us-central1, us-east1, europe-west1, asia-east1
+  google-cloud-region: "us-central1"
+
+  # =============================================================================
+  # Optional Configuration
+  # =============================================================================
+
+  # Skip IAM permission validation (default: true)
+  skip-iam-check: "true"
+
+  # Force HTTP/SSE transport mode instead of stdio
+  # Required when deploying outside GCP (OpenShift, etc.)
+  gcp-stdio: "false"
+
+  # Default service name for deployments (optional)
+  # default-service-name: ""
+
+  # Enable DNS rebinding protection (default: false)
+  # enable-host-validation: "false"
+
+  # Comma-separated list of approved hostnames (optional)
+  # allowed-hosts: ""

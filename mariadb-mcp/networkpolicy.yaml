@@ -1,0 +1,107 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mariadb-mcp
+  namespace: mcp-servers
+  labels:
+    app: mariadb-mcp
+    app.kubernetes.io/name: mariadb-mcp
+    app.kubernetes.io/component: network-policy
+    provider: mariadb
+spec:
+  podSelector:
+    matchLabels:
+      app: mariadb-mcp
+
+  policyTypes:
+  - Ingress
+  - Egress
+
+  # =============================================================================
+  # Ingress Rules - Who can connect to this MCP server
+  # =============================================================================
+  ingress:
+  # Allow traffic from pods in the same namespace (mcp-servers)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-servers
+    ports:
+    - protocol: TCP
+      port: 9001
+
+  # Allow traffic from OpenShift AI namespace
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          opendatahub.io/dashboard: "true"
+    ports:
+    - protocol: TCP
+      port: 9001
+
+  # Allow traffic from MCP Gateway namespace (if deployed separately)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-gateway
+    ports:
+    - protocol: TCP
+      port: 9001
+
+  # =============================================================================
+  # Egress Rules - Where this MCP server can connect
+  # =============================================================================
+  egress:
+  # CRITICAL: Allow DNS resolution with empty namespaceSelector
+  # DO NOT use matchLabels: name: openshift-dns - it will break DNS
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+
+  # Allow connection to MariaDB database (default port 3306)
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 3306
+
+  # Allow HTTPS for external APIs (OpenAI, Gemini for embeddings)
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 443
+
+---
+# =============================================================================
+# NetworkPolicy Notes
+# =============================================================================
+#
+# DNS Resolution Fix:
+# - MUST use `namespaceSelector: {}` (empty) for DNS egress
+# - This allows DNS queries to openshift-dns namespace
+# - DO NOT use `matchLabels: name: openshift-dns` - it will fail
+#
+# MariaDB Connection:
+# - Default port 3306 is configured
+# - Adjust if your MariaDB uses a custom port
+# - Consider using ipBlock with CIDR for stricter security if MariaDB is external
+#
+# Example for external MariaDB with static IP:
+#   - to:
+#     - ipBlock:
+#         cidr: 10.0.0.0/8  # Your MariaDB network
+#     ports:
+#     - protocol: TCP
+#       port: 3306
+#
+# Embedding API Access:
+# - HTTPS egress (port 443) is enabled for optional embedding providers
+# - Required for OpenAI and Gemini API calls
+# - Remove the HTTPS rule if no embedding provider is configured
+#
+# =============================================================================

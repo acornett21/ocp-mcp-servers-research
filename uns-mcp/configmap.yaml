@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: uns-mcp-config
+  namespace: mcp-servers
+  labels:
+    app: uns-mcp
+    app.kubernetes.io/name: uns-mcp
+    app.kubernetes.io/component: configuration
+    provider: unstructured
+data:
+  # =============================================================================
+  # Optional Configuration (Non-Sensitive Only)
+  # =============================================================================
+
+  # AstraDB API endpoint URL (if using AstraDB destination)
+  # Example: https://xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx-us-east1.apps.astra.datastax.com
+  # astra-db-api-endpoint: "https://your-astra-db-endpoint.apps.astra.datastax.com"
+
+  # =============================================================================
+  # Logging and Debug Configuration
+  # =============================================================================
+
+  # Logging level
+  # Options: DEBUG, INFO, WARNING, ERROR
+  log-level: "INFO"
+
+  # Require approval before tool execution
+  # Options: "true", "false"
+  # confirm-tool-use: "false"
+
+  # Log API parameters for debugging
+  # Options: "true", "false"
+  # debug-api-requests: "false"

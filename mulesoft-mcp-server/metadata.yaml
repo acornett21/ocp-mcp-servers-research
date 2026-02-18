@@ -1,0 +1,183 @@
+# MuleSoft MCP Server - Metadata
+# McpServer Schema - stdio-only transport - NOT SUITABLE for OpenShift deployment
+
+id: mulesoft-mcp-server
+name: "MuleSoft MCP Server"
+version: "1.0.0"  # Based on image build date 2025-10-07
+description: "MCP server that bridges LLMs with the MuleSoft Anypoint Platform, enabling API specification development, application management, asset publication, and deployment operations."
+
+provider:
+  name: "MuleSoft"
+  organization: "MuleSoft (Salesforce)"
+  url: "https://www.mulesoft.com/"
+  contact: "https://docs.mulesoft.com/mulesoft-mcp-server/"
+
+license:
+  type: "Proprietary"
+  url: null
+  notes: "MuleSoft proprietary software. Requires Anypoint Platform subscription."
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/mulesoft-mcp-server:10-07-2025@sha256:81059f8c446ae88097d6602c0cd4dba709cb2048e1a9c9825f832eee0aebf620"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "registry.access.redhat.com/ubi9/nodejs-20"
+    createdAt: "2025-10-07T22:21:57Z"
+    updatedAt: "2025-10-07T22:21:57Z"
+
+# Discovery and documentation
+repositoryUrl: null
+sourceCode: null
+documentationUrl: "https://docs.mulesoft.com/mulesoft-mcp-server/"
+releaseNotes: null
+
+# Transport configuration - stdio ONLY
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport using npx @mulesoft/mcp-server start (LOCAL EXECUTION ONLY)"
+    port: null
+    protocol: "stdio"
+    notes: "Only transport mode documented. Designed for local IDE integration."
+
+deploymentMode: local
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  secureEndpoint: false
+  sast: false
+  readOnlyTools: false
+
+tags:
+  - integration
+  - api-management
+  - mulesoft
+  - anypoint
+  - salesforce
+  - deployment
+  - arch:amd64
+
+# Tool count - approximate based on documented capabilities
+toolCount: 15
+
+# Tools - based on documented capabilities (exact tool names not publicly documented)
+tools:
+  # API Specification Development
+  - name: create_api_spec
+    description: "Create API specification in Anypoint Platform"
+    accessType: read_write
+    parameters: []
+
+  - name: get_api_spec
+    description: "Retrieve API specification details"
+    accessType: read_only
+    parameters: []
+
+  # Application Management
+  - name: create_application
+    description: "Create application in Anypoint Platform"
+    accessType: read_write
+    parameters: []
+
+  - name: configure_application
+    description: "Configure application settings"
+    accessType: read_write
+    parameters: []
+
+  # Agent Network
+  - name: create_agent_network
+    description: "Create agent network in Anypoint Platform"
+    accessType: read_write
+    parameters: []
+
+  # Exchange Assets
+  - name: publish_to_exchange
+    description: "Publish assets to Anypoint Exchange"
+    accessType: read_write
+    parameters: []
+
+  - name: search_exchange
+    description: "Search assets in Anypoint Exchange"
+    accessType: read_only
+    parameters: []
+
+  # Deployment
+  - name: deploy_to_cloudhub
+    description: "Deploy application to CloudHub 2.0"
+    accessType: execute
+    parameters: []
+
+  - name: deploy_to_rtf
+    description: "Deploy application to Runtime Fabric"
+    accessType: execute
+    parameters: []
+
+  - name: manage_deployment
+    description: "Manage existing deployments"
+    accessType: read_write
+    parameters: []
+
+  # Security
+  - name: manage_app_security
+    description: "Manage application security settings"
+    accessType: read_write
+    parameters: []
+
+# Runtime metadata
+runtimeMetadata:
+  language: nodejs
+  languageVersion: "20"
+  defaultPort: null
+  defaultArgs:
+    - "npx"
+    - "@mulesoft/mcp-server"
+    - "start"
+  requiredEnvironmentVariables:
+    - name: ANYPOINT_CLIENT_ID
+      description: "Connected app client ID for Anypoint Platform authentication"
+      source: secret
+    - name: ANYPOINT_CLIENT_SECRET
+      description: "Connected app client secret for Anypoint Platform authentication"
+      source: secret
+  optionalEnvironmentVariables:
+    - name: ANYPOINT_REGION
+      description: "Anypoint Platform region (PROD_US, PROD_EU, PROD_CA, PROD_JP)"
+      defaultValue: "PROD_US"
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "128Mi"
+    recommended:
+      cpu: "250m"
+      memory: "256Mi"
+    high:
+      cpu: "500m"
+      memory: "512Mi"
+  healthEndpoints:
+    liveness: null
+    readiness: null
+  capabilities:
+    network: required
+    filesystem: read-only
+    gpu: false
+
+endpoints: []
+
+notes:
+  - Container image built on Red Hat UBI9 Node.js 20 base image
+  - "**DEPLOYMENT LIMITATION**: Only supports stdio transport (local execution only)"
+  - "**NOT SUITABLE** for OpenShift remote deployment - no HTTP/SSE transport documented"
+  - Designed for local IDE integration (Cursor, VS Code, Windsurf, Claude Desktop, etc.)
+  - Requires Anypoint Platform subscription and connected app credentials
+  - Proprietary software (not open source)
+  - No public repository available
+  - npm package: @mulesoft/mcp-server
+  - Image created 2025-10-07
+  - Requires Node.js 20+ and Git
+  - Organization administrator access needed for connected app creation
+  - Agentforce access required for specific tools
+  - Exact tool names not publicly documented in detail
+  - "RECOMMENDATION: Use local execution via npx OR request upstream HTTP/SSE support"

@@ -1,0 +1,150 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: azure-mcp-server
+  namespace: mcp-servers
+  labels:
+    app: azure-mcp-server
+    app.kubernetes.io/name: azure-mcp-server
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: microsoft
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: azure-mcp-server
+  template:
+    metadata:
+      labels:
+        app: azure-mcp-server
+        app.kubernetes.io/name: azure-mcp-server
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: microsoft
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture
+      # Remove this block if using MCR multi-arch image and have arm64 nodes
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: azure-mcp-server
+        # Using MCR image for HTTP transport support
+        # Alternative: quay.io/mcp-servers/azure-mcp-server:runnable@sha256:aef2ded8aab4701489b1029360bb38225364ca8c3443b7fad94c0325adbb9a55
+        image: mcr.microsoft.com/azure-sdk/azure-mcp:latest
+        imagePullPolicy: Always
+
+        # Start server with HTTP transport
+        # NOTE: Exact transport flag syntax may need adjustment based on server version
+        args:
+        - "server"
+        - "start"
+        - "--transport"
+        - "http"
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false  # .NET may need writable filesystem for temp files
+          runAsNonRoot: true
+
+        # Port for HTTP transport
+        # NOTE: Port may need adjustment based on actual server behavior
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+
+        # Environment variables from Secret (Azure credentials)
+        env:
+        - name: AZURE_TENANT_ID
+          valueFrom:
+            secretKeyRef:
+              name: azure-mcp-server-credentials
+              key: azure-tenant-id
+        - name: AZURE_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: azure-mcp-server-credentials
+              key: azure-client-id
+        - name: AZURE_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: azure-mcp-server-credentials
+              key: azure-client-secret
+
+        # Environment variables from ConfigMap (non-sensitive config)
+        - name: AZURE_SUBSCRIPTION_ID
+          valueFrom:
+            configMapKeyRef:
+              name: azure-mcp-server-config
+              key: azure-subscription-id
+              optional: true
+        - name: AZURE_MCP_COLLECT_TELEMETRY
+          valueFrom:
+            configMapKeyRef:
+              name: azure-mcp-server-config
+              key: azure-mcp-collect-telemetry
+              optional: true
+
+        # Resource limits and requests (recommended tier)
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "512Mi"
+          limits:
+            cpu: "1000m"
+            memory: "1Gi"
+
+        # Liveness probe (TCP socket - no HTTP health endpoint documented)
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (TCP socket)
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (allow time for .NET initialization)
+        startupProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 18  # 180 seconds total
+          successThreshold: 1
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

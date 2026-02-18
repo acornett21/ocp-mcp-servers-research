@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: yugabytedb-mcp-server
+  namespace: mcp-servers
+  labels:
+    app: yugabytedb-mcp-server
+    app.kubernetes.io/name: yugabytedb-mcp-server
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: yugabyte
+spec:
+  type: ClusterIP
+  selector:
+    app: yugabytedb-mcp-server
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+    protocol: TCP
+  sessionAffinity: None

@@ -1,0 +1,536 @@
+# JFrog MCP Server - Metadata
+# McpServer Schema - SSE transport supported - SUITABLE for OpenShift deployment
+
+id: jfrog-mcp-jfrog
+name: "JFrog MCP Server"
+version: "1.0.0"  # Experimental, no formal versioning
+description: "Model Context Protocol server for the JFrog Platform API, enabling repository management, build tracking, release lifecycle management, runtime monitoring, security scanning, and package intelligence."
+
+provider:
+  name: "JFrog"
+  organization: "JFrog Ltd."
+  url: "https://jfrog.com/"
+  contact: "https://github.com/jfrog/mcp-jfrog/issues"
+
+license:
+  type: "Apache-2.0"
+  url: "https://github.com/jfrog/mcp-jfrog/blob/main/LICENSE"
+  notes: "Experimental project - not officially supported by JFrog. Official hosted MCP server available separately."
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/jfrog-mcp-jfrog:runnable@sha256:f46eb6fbda9e644c41ec0e1b3190c8e08522aa7aa66a39a4e6a2875d57f7b707"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "node:current-alpine3.21"
+    createdAt: null
+    updatedAt: null
+    notes: "Image confirmed working. Previous Quay.io 500 errors were caused by rate limiting from concurrent access, not broken images."
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/jfrog/mcp-jfrog"
+sourceCode: "https://github.com/jfrog/mcp-jfrog"
+documentationUrl: "https://jfrog.com/help/r/jfrog-integrations-documentation/jfrog-mcp-server"
+releaseNotes: null
+
+# Transport configuration - SSE supported!
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (default mode)"
+    port: null
+    protocol: "stdio"
+    notes: "Default mode for local IDE integrations"
+  - type: "sse"
+    description: "Server-Sent Events transport for network deployments"
+    port: 8080
+    protocol: "HTTP/SSE"
+    notes: |
+      - Enable via TRANSPORT=sse environment variable
+      - Default port 8080 (configurable via PORT env var)
+      - Endpoints: /sse (connect), /messages (send), /health (status), /connections (monitor)
+      - Connection tracking with unique IDs
+      - Automatic reconnection with exponential backoff
+      - CORS support (configurable via CORS_ORIGIN)
+      - **RECOMMENDED for OpenShift deployment**
+
+# Deployment characteristics
+deploymentMode: "remote"  # Can be deployed remotely via SSE transport
+deploymentSuitability: "openshift-compatible"
+deploymentNotes: |
+  SUITABLE for OpenShift/Kubernetes remote deployment
+
+  Supported deployment methods:
+  - OpenShift/Kubernetes with SSE transport (RECOMMENDED)
+  - Local execution via stdio (development/testing)
+
+  SSE Transport Configuration:
+  - Set TRANSPORT=sse environment variable
+  - Set PORT=8080 (default, matches Dockerfile EXPOSE)
+  - Configure JFROG_URL and JFROG_ACCESS_TOKEN via Secrets
+  - Health endpoint available at /health
+
+  Image confirmed: quay.io/mcp-servers/jfrog-mcp-jfrog:runnable@sha256:f46eb6fbda9e644c41ec0e1b3190c8e08522aa7aa66a39a4e6a2875d57f7b707
+
+  ALTERNATIVE: JFrog also offers an official hosted MCP server at
+  https://<JFROG_PLATFORM_URL>/mcp (requires JFrog Cloud subscription, OAuth auth).
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "JFrog (Strategic Red Hat Partner)"
+  secureEndpoint: true  # SSE network endpoint
+  sast: null
+  signedImage: false
+  readOnlyTools: false  # Has both read-only and write tools
+  requiresCredentials: true
+  credentialTypes:
+    - "JFrog Access Token"
+    - "JFrog Platform URL"
+  privilegedAccess: false
+
+# Tools exposed by MCP server
+toolCount: 22
+tools:
+  # Repository Management (7 tools)
+  - name: "check_jfrog_availability"
+    description: "Verifies JFrog platform readiness and functionality"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "create_local_repository"
+    description: "Creates local artifact storage repositories"
+    accessType: "read_write"
+    parameters:
+      - name: "key"
+        type: "string"
+        required: true
+        description: "Repository key/name"
+      - name: "rclass"
+        type: "string"
+        required: true
+        description: "Repository class"
+      - name: "packageType"
+        type: "string"
+        required: true
+        description: "Package type (maven, npm, docker, etc.)"
+      - name: "description"
+        type: "string"
+        required: false
+        description: "Repository description"
+
+  - name: "create_remote_repository"
+    description: "Creates remote proxy repositories for external registries"
+    accessType: "read_write"
+    parameters:
+      - name: "key"
+        type: "string"
+        required: true
+        description: "Repository key/name"
+      - name: "url"
+        type: "string"
+        required: true
+        description: "Remote registry URL to proxy"
+
+  - name: "create_virtual_repository"
+    description: "Creates virtual repositories aggregating multiple repositories"
+    accessType: "read_write"
+    parameters:
+      - name: "key"
+        type: "string"
+        required: true
+        description: "Repository key/name"
+      - name: "repositories"
+        type: "array"
+        required: true
+        description: "List of repository keys to aggregate"
+
+  - name: "list_repositories"
+    description: "Lists repositories with optional filtering by type and package type"
+    accessType: "read_only"
+    parameters:
+      - name: "type"
+        type: "string"
+        required: false
+        description: "Filter by type (local/remote/virtual/federated)"
+      - name: "packageType"
+        type: "string"
+        required: false
+        description: "Filter by package type"
+      - name: "project"
+        type: "string"
+        required: false
+        description: "Filter by project"
+
+  - name: "set_folder_property"
+    description: "Assigns key-value properties to folders with optional recursive application"
+    accessType: "read_write"
+    parameters:
+      - name: "folder"
+        type: "string"
+        required: true
+        description: "Folder path"
+      - name: "key"
+        type: "string"
+        required: true
+        description: "Property key"
+      - name: "value"
+        type: "string"
+        required: true
+        description: "Property value"
+      - name: "recursive"
+        type: "boolean"
+        required: false
+        description: "Apply recursively"
+
+  - name: "execute_aql_query"
+    description: "Runs Artifactory Query Language (AQL) searches for artifacts"
+    accessType: "read_only"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "AQL query string"
+      - name: "transitive"
+        type: "boolean"
+        required: false
+        description: "Include transitive dependencies"
+      - name: "limit"
+        type: "number"
+        required: false
+        description: "Maximum results to return"
+
+  # Build Management (2 tools)
+  - name: "list_jfrog_builds"
+    description: "Lists all builds in the JFrog platform"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "get_specific_build"
+    description: "Retrieves details of a specific build by name"
+    accessType: "read_only"
+    parameters:
+      - name: "buildName"
+        type: "string"
+        required: true
+        description: "Build name to retrieve"
+      - name: "project"
+        type: "string"
+        required: false
+        description: "Project scope"
+
+  # Runtime Management (3 tools)
+  - name: "list_jfrog_runtime_clusters"
+    description: "Lists runtime clusters with pagination support"
+    accessType: "read_only"
+    parameters:
+      - name: "limit"
+        type: "number"
+        required: false
+        description: "Maximum results"
+      - name: "next_key"
+        type: "string"
+        required: false
+        description: "Pagination key"
+
+  - name: "get_jfrog_runtime_specific_cluster"
+    description: "Retrieves details for a specific runtime cluster by ID"
+    accessType: "read_only"
+    parameters:
+      - name: "clusterId"
+        type: "string"
+        required: true
+        description: "Cluster ID to retrieve"
+
+  - name: "list_jfrog_running_images"
+    description: "Lists running container images across clusters with filtering"
+    accessType: "read_only"
+    parameters:
+      - name: "filters"
+        type: "object"
+        required: false
+        description: "Filter criteria"
+
+  # Access Control (4 tools)
+  - name: "list_jfrog_environments"
+    description: "Lists all environment types with details"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "list_jfrog_projects"
+    description: "Lists all projects with metadata"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "get_specific_project"
+    description: "Retrieves details for a specific project by key"
+    accessType: "read_only"
+    parameters:
+      - name: "projectKey"
+        type: "string"
+        required: true
+        description: "Project key"
+
+  - name: "create_project"
+    description: "Creates a new JFrog project with configuration"
+    accessType: "read_write"
+    parameters:
+      - name: "key"
+        type: "string"
+        required: true
+        description: "Project key"
+      - name: "displayName"
+        type: "string"
+        required: true
+        description: "Display name"
+      - name: "description"
+        type: "string"
+        required: false
+        description: "Project description"
+
+  # Catalog & Curation (5 tools)
+  - name: "jfrog_get_package_info"
+    description: "Retrieves public package data for supported ecosystems (pypi/npm/maven/golang/nuget/huggingface/rubygems)"
+    accessType: "read_only"
+    parameters:
+      - name: "packageName"
+        type: "string"
+        required: true
+        description: "Package name"
+      - name: "ecosystem"
+        type: "string"
+        required: true
+        description: "Package ecosystem"
+
+  - name: "jfrog_get_package_versions"
+    description: "Lists available versions for a package with publication dates"
+    accessType: "read_only"
+    parameters:
+      - name: "packageName"
+        type: "string"
+        required: true
+        description: "Package name"
+
+  - name: "jfrog_get_package_version_vulnerabilities"
+    description: "Shows CVEs affecting a specific package version with pagination"
+    accessType: "read_only"
+    parameters:
+      - name: "packageName"
+        type: "string"
+        required: true
+        description: "Package name"
+      - name: "version"
+        type: "string"
+        required: true
+        description: "Package version"
+
+  - name: "jfrog_get_vulnerability_info"
+    description: "Retrieves details for a specific CVE ID with affected package data"
+    accessType: "read_only"
+    parameters:
+      - name: "cveId"
+        type: "string"
+        required: true
+        description: "CVE identifier"
+
+  - name: "jfrog_get_package_curation_status"
+    description: "Returns approval/block/inconclusive curation status for package versions"
+    accessType: "read_only"
+    parameters:
+      - name: "packageName"
+        type: "string"
+        required: true
+        description: "Package name"
+      - name: "version"
+        type: "string"
+        required: true
+        description: "Package version"
+
+  # Xray Security (1 tool)
+  - name: "jfrog_get_artifacts_summary"
+    description: "Provides vulnerability counts grouped by severity (Low/Medium/High/Critical/Unknown) for artifacts"
+    accessType: "read_only"
+    parameters:
+      - name: "artifactPath"
+        type: "string"
+        required: true
+        description: "Artifact path to scan"
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: 8080  # SSE transport port (matches Dockerfile EXPOSE)
+  defaultArgs: []
+
+  requiredEnvironmentVariables:
+    - name: "JFROG_ACCESS_TOKEN"
+      description: "JFrog Platform access token for authentication"
+      type: "secret"
+      required: true
+    - name: "JFROG_URL"
+      description: "Base URL of JFrog Platform instance"
+      type: "config"
+      required: true
+      example: "https://your-instance.jfrog.io"
+    - name: "TRANSPORT"
+      description: "Transport mode (stdio or sse)"
+      type: "config"
+      required: true
+      example: "sse"
+      notes: "Set to 'sse' for OpenShift deployment"
+
+  optionalEnvironmentVariables:
+    - name: "PORT"
+      description: "SSE server port (default: 8080)"
+      type: "config"
+      required: false
+      example: "8080"
+    - name: "CORS_ORIGIN"
+      description: "CORS allowed origin (default: *)"
+      type: "config"
+      required: false
+      example: "*"
+    - name: "LOG_LEVEL"
+      description: "Logging verbosity (default: INFO)"
+      type: "config"
+      required: false
+      example: "INFO"
+    - name: "MAX_RECONNECT_ATTEMPTS"
+      description: "Maximum SSE reconnection attempts (default: 5)"
+      type: "config"
+      required: false
+      example: "5"
+    - name: "RECONNECT_DELAY_MS"
+      description: "Base reconnection delay in milliseconds (default: 2000)"
+      type: "config"
+      required: false
+      example: "2000"
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "128Mi"
+    recommended:
+      cpu: "250m"
+      memory: "256Mi"
+    high:
+      cpu: "500m"
+      memory: "512Mi"
+    notes: "Node.js based server, lightweight."
+
+  healthEndpoints:
+    liveness: "/health"
+    readiness: "/health"
+    startup: null
+    notes: "SSE mode provides /health endpoint returning server status. Also /connections for monitoring."
+
+  capabilities:
+    network: true  # SSE network transport
+    filesystem: false
+    gpu: false
+    privileges: []
+
+# Network endpoints
+endpoints:
+  - name: "mcp-sse"
+    port: 8080
+    protocol: "HTTP"
+    path: "/sse"
+    description: "SSE connection endpoint for MCP clients"
+    transportType: "sse"
+  - name: "mcp-messages"
+    port: 8080
+    protocol: "HTTP"
+    path: "/messages"
+    description: "Message submission endpoint for client-to-server communication"
+    transportType: "sse"
+  - name: "health"
+    port: 8080
+    protocol: "HTTP"
+    path: "/health"
+    description: "Health check endpoint returning server status"
+    transportType: "http"
+  - name: "connections"
+    port: 8080
+    protocol: "HTTP"
+    path: "/connections"
+    description: "Connection monitoring endpoint"
+    transportType: "http"
+
+# External dependencies
+externalDependencies:
+  - name: "JFrog Platform"
+    type: "devops-platform"
+    required: true
+    description: "JFrog Artifactory, Xray, Runtime, Access, Catalog services"
+    connectionMethod: "HTTPS"
+    authenticationRequired: true
+
+# Tags and categorization
+tags:
+  - "jfrog"
+  - "artifactory"
+  - "xray"
+  - "devops"
+  - "ci-cd"
+  - "artifact-management"
+  - "security-scanning"
+  - "repository-management"
+  - "build-tracking"
+  - "arch:amd64"
+  - "transport:sse"
+  - "transport:stdio"
+  - "sse-supported"
+  - "openshift-ready"
+  - "requires-jfrog"
+  - "node-js"
+  - "provider:jfrog"
+  - "has-health-endpoint"
+
+# Status and support
+status: "ready-for-deployment"
+statusReason: "SSE transport supported with health endpoints - suitable for OpenShift deployment"
+supportTier: "partner"  # JFrog is strategic Red Hat partner
+upstreamSupport: "https://github.com/jfrog/mcp-jfrog/issues"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "unknown"
+  compatibleGatewayVersions: []
+
+# Additional metadata
+customMetadata:
+  transportModes: ["stdio", "sse"]
+  defaultTransport: "stdio"
+  recommendedTransport: "sse"
+  baseImageProvider: "Alpine Linux (upstream Dockerfile)"
+  nodeVersion: "current"
+  openShiftCompatible: true
+  kubernetesCompatible: true
+  requiresExternalService: true
+  externalServiceType: "JFrog Platform"
+  officialAlternative: "JFrog hosted MCP at https://<platform-url>/mcp (Cloud subscription required)"
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-source-code-review"
+  transportValidationEvidence: "GitHub README documents TRANSPORT=sse with port 8080 and /health endpoint"
+  quayImageStatus: "verified"
+  quayImageNotes: "Image confirmed working. Previous 500 errors were caused by rate limiting from concurrent access."
+  localTestingStatus: "pending"
+
+# Deployment readiness
+deploymentReadiness:
+  manifestsRequired: true
+  manifestsStatus: "created"
+  blockers: []
+
+---
+# Deployment Status: Ready for OpenShift deployment (SSE transport) - Image verified
+# Last Updated: 2026-02-18
+

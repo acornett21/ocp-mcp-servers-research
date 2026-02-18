@@ -1,0 +1,288 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-confluent
+  namespace: mcp-servers
+  labels:
+    app: mcp-confluent
+    app.kubernetes.io/name: mcp-confluent
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: confluent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-confluent
+  template:
+    metadata:
+      labels:
+        app: mcp-confluent
+        app.kubernetes.io/name: mcp-confluent
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: confluent
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (single-arch image)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: mcp-confluent
+        image: quay.io/mcp-servers/mcp-confluent:10-2-2025@sha256:314b69a43629a68c5075e33b05949f6c2d21eaa0534aa8e169c98940fa86aba4
+        imagePullPolicy: IfNotPresent
+
+        # Command to start with SSE transport
+        # NOTE: Using "sse" only because "http,sse" causes a FastifyError
+        # (duplicated POST /ping route) in the 10-2-2025 image
+        args:
+        - "--transport"
+        - "sse"
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false  # Node.js may need writable filesystem for temp files
+          runAsNonRoot: true
+
+        # Port for HTTP/SSE transport
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+
+        # Environment variables from Secret (credentials)
+        env:
+        - name: MCP_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mcp-confluent-credentials
+              key: mcp-api-key
+        - name: CONFLUENT_CLOUD_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mcp-confluent-credentials
+              key: confluent-cloud-api-key
+        - name: CONFLUENT_CLOUD_API_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: mcp-confluent-credentials
+              key: confluent-cloud-api-secret
+        - name: KAFKA_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mcp-confluent-credentials
+              key: kafka-api-key
+              optional: true
+        - name: KAFKA_API_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: mcp-confluent-credentials
+              key: kafka-api-secret
+              optional: true
+        - name: FLINK_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mcp-confluent-credentials
+              key: flink-api-key
+              optional: true
+        - name: FLINK_API_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: mcp-confluent-credentials
+              key: flink-api-secret
+              optional: true
+        - name: SCHEMA_REGISTRY_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mcp-confluent-credentials
+              key: schema-registry-api-key
+              optional: true
+        - name: SCHEMA_REGISTRY_API_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: mcp-confluent-credentials
+              key: schema-registry-api-secret
+              optional: true
+        - name: TABLEFLOW_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: mcp-confluent-credentials
+              key: tableflow-api-key
+              optional: true
+        - name: TABLEFLOW_API_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: mcp-confluent-credentials
+              key: tableflow-api-secret
+              optional: true
+
+        # Environment variables from ConfigMap (non-sensitive config)
+        - name: HTTP_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: http-host
+        - name: HTTP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: http-port
+        - name: HTTP_MCP_ENDPOINT_PATH
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: http-mcp-endpoint-path
+        - name: SSE_MCP_ENDPOINT_PATH
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: sse-mcp-endpoint-path
+        - name: SSE_MCP_MESSAGE_ENDPOINT_PATH
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: sse-mcp-message-endpoint-path
+        - name: MCP_ALLOWED_HOSTS
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: mcp-allowed-hosts
+        - name: LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: log-level
+        - name: BOOTSTRAP_SERVERS
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: bootstrap-servers
+              optional: true
+        - name: KAFKA_CLUSTER_ID
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: kafka-cluster-id
+              optional: true
+        - name: KAFKA_ENV_ID
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: kafka-env-id
+              optional: true
+        - name: KAFKA_REST_ENDPOINT
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: kafka-rest-endpoint
+              optional: true
+        - name: CONFLUENT_CLOUD_REST_ENDPOINT
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: confluent-cloud-rest-endpoint
+              optional: true
+        - name: FLINK_ENV_ID
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: flink-env-id
+              optional: true
+        - name: FLINK_ORG_ID
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: flink-org-id
+              optional: true
+        - name: FLINK_ENV_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: flink-env-name
+              optional: true
+        - name: FLINK_DATABASE_NAME
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: flink-database-name
+              optional: true
+        - name: FLINK_COMPUTE_POOL_ID
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: flink-compute-pool-id
+              optional: true
+        - name: FLINK_REST_ENDPOINT
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: flink-rest-endpoint
+              optional: true
+        - name: SCHEMA_REGISTRY_ENDPOINT
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-confluent-config
+              key: schema-registry-endpoint
+              optional: true
+
+        # Resource limits and requests (reduced for constrained clusters)
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+
+        # Liveness probe (TCP socket - no HTTP health endpoint available)
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (TCP socket - no HTTP health endpoint available)
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (allow time for Node.js initialization)
+        startupProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 18  # 180 seconds total (18 * 10s)
+          successThreshold: 1
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

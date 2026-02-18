@@ -1,0 +1,42 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-server-couchbase-config
+  namespace: mcp-servers
+  labels:
+    app: mcp-server-couchbase
+    app.kubernetes.io/name: mcp-server-couchbase
+    app.kubernetes.io/component: configuration
+    provider: couchbase
+data:
+  # =============================================================================
+  # MCP Transport Configuration
+  # =============================================================================
+
+  # Transport mode for MCP server
+  # Options: http, sse, stdio
+  # For OpenShift deployment, use 'http' (recommended) or 'sse'
+  cb-mcp-transport: "http"
+
+  # Host address for HTTP/SSE transport
+  # Use 0.0.0.0 to listen on all interfaces (required for OpenShift)
+  cb-mcp-host: "0.0.0.0"
+
+  # Port for HTTP/SSE transport
+  cb-mcp-port: "8000"
+
+  # =============================================================================
+  # Security Configuration
+  # =============================================================================
+
+  # Read-only mode - disables all write operations (KV and Query)
+  # Set to "true" for production safety, "false" if writes are needed
+  cb-mcp-read-only-mode: "true"
+
+  # =============================================================================
+  # Optional Configuration
+  # =============================================================================
+
+  # Disabled tools (comma-separated list of tool names to disable)
+  # Example: "delete_document_by_id,upsert_document_by_id"
+  # cb-mcp-disabled-tools: ""

@@ -1,0 +1,151 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: iceberg-mcp-server
+  namespace: mcp-servers
+  labels:
+    app: iceberg-mcp-server
+    app.kubernetes.io/name: iceberg-mcp-server
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: cloudera
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: iceberg-mcp-server
+  template:
+    metadata:
+      labels:
+        app: iceberg-mcp-server
+        app.kubernetes.io/name: iceberg-mcp-server
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: cloudera
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (single-arch image)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: iceberg-mcp-server
+        image: quay.io/mcp-servers/iceberg-mcp-server:10-2-2025@sha256:f7253cd2801a3c17c6cd3d0114d456d15142d0efb1139beb9c793e5fd393e055
+        imagePullPolicy: IfNotPresent
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false  # May need writable filesystem for temp files
+          runAsNonRoot: true
+
+        # Port for HTTP transport
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+
+        # Environment variables from Secret (Impala credentials)
+        env:
+        - name: IMPALA_USER
+          valueFrom:
+            secretKeyRef:
+              name: iceberg-mcp-server-credentials
+              key: impala-user
+        - name: IMPALA_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: iceberg-mcp-server-credentials
+              key: impala-password
+
+        # Environment variables from ConfigMap (Impala connection and transport)
+        - name: IMPALA_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: iceberg-mcp-server-config
+              key: impala-host
+        - name: IMPALA_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: iceberg-mcp-server-config
+              key: impala-port
+        - name: IMPALA_DATABASE
+          valueFrom:
+            configMapKeyRef:
+              name: iceberg-mcp-server-config
+              key: impala-database
+        - name: MCP_TRANSPORT
+          valueFrom:
+            configMapKeyRef:
+              name: iceberg-mcp-server-config
+              key: mcp-transport
+
+        # Volume mounts for writable cache
+        volumeMounts:
+        - name: uv-cache
+          mountPath: /opt/app-root/src/.cache
+
+        # Resource limits and requests (recommended tier)
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "512Mi"
+          limits:
+            cpu: "1000m"
+            memory: "1Gi"
+
+        # Liveness probe (TCP socket - no HTTP health endpoint available)
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (TCP socket - no HTTP health endpoint available)
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (allow more time for initialization and build)
+        startupProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 30  # 300 seconds total (30 * 10s) - allows time for build
+          successThreshold: 1
+
+      # Volumes for writable cache
+      volumes:
+      - name: uv-cache
+        emptyDir: {}
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

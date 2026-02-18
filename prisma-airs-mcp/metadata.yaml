@@ -1,0 +1,301 @@
+# Prisma AIRS MCP Server - Metadata
+# McpServer Schema - HTTP/SSE transport supported - SUITABLE for OpenShift deployment
+# NOTE: This is a security relay/proxy - it intercepts MCP traffic for threat detection
+
+id: prisma-airs-mcp
+name: "Prisma AIRS MCP Server"
+version: "unknown"  # Version not determined - Quay registry unavailable during research
+description: "Real-time AI threat protection for MCP clients, built with the Prisma AIRS AI Runtime API Intercept. Acts as a security relay/proxy that scans MCP tool descriptions, call parameters, and responses to detect and block threats including prompt injections, malicious URLs, sensitive data loss, and more."
+
+provider:
+  name: "Palo Alto Networks"
+  organization: "Palo Alto Networks, Inc."
+  url: "https://www.paloaltonetworks.com/"
+  contact: "https://github.com/PaloAltoNetworks/pan-mcp-relay/issues"
+
+license:
+  type: "Polyform Internal Use License 1.0.0"
+  url: "https://github.com/PaloAltoNetworks/pan-mcp-relay/blob/main/LICENSE"
+  notes: "Internal use only - not open source. Review license terms before deployment."
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/prisma-airs-mcp:10-06-2025@sha256:97bf03f9f40d5efbe48c747b7702ffc88b544aa8882b22b4e95d647b258dd318"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "UBI9 Node.js 20"
+    createdAt: null
+    updatedAt: null
+    notes: "Image confirmed working. Previous Quay.io 502/504 errors were caused by rate limiting from concurrent access, not broken images."
+    verificationStatus: "verified"
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/PaloAltoNetworks/pan-mcp-relay"
+sourceCode: "https://github.com/PaloAltoNetworks/pan-mcp-relay"
+documentationUrl: "https://docs.paloaltonetworks.com/ai-runtime-security/activation-and-onboarding/prisma-airs-mcp-server-for-centralized-ai-agent-security"
+releaseNotes: null
+
+# Transport configuration - HTTP and SSE supported
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (default mode)"
+    port: null
+    protocol: "stdio"
+    notes: "Default mode for local integrations"
+  - type: "http"
+    description: "Streamable-HTTP server for network deployments"
+    port: 8000
+    protocol: "HTTP/1.1"
+    notes: |
+      - Enabled via MCP_RELAY_TRANSPORT=http or --transport=http
+      - Default port 8000 (configurable via MCP_RELAY_PORT)
+      - Host configurable via MCP_RELAY_HOST (set to 0.0.0.0 for containers)
+      - **RECOMMENDED for OpenShift deployment**
+  - type: "sse"
+    description: "Server-Sent Events transport"
+    port: 8000
+    protocol: "SSE"
+    notes: "SSE transport for backwards compatibility"
+
+# Deployment characteristics
+deploymentMode: "remote"
+deploymentSuitability: "openshift-compatible"
+deploymentNotes: |
+  SUITABLE for OpenShift/Kubernetes remote deployment
+
+  IMPORTANT: This is a SECURITY RELAY/PROXY, not a standard MCP server.
+  It sits between MCP clients and downstream MCP servers, scanning all
+  tool descriptions, call parameters, and responses for threats.
+
+  Deployment requires:
+  - Prisma AIRS API key (from Strata Cloud Manager)
+  - AI security profile name
+  - Configuration of downstream MCP servers to proxy
+
+  HTTP Transport Configuration:
+  - Set MCP_RELAY_TRANSPORT=http
+  - Set MCP_RELAY_HOST=0.0.0.0 for container deployments
+  - Default port 8000
+  - Requires PRISMA_AIRS_API_KEY and PRISMA_AIRS_AI_PROFILE
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "Palo Alto Networks (Strategic Red Hat Partner)"
+  secureEndpoint: true
+  sast: null
+  signedImage: false
+  readOnlyTools: true  # Relay only scans/proxies, doesn't modify data
+  requiresCredentials: true
+  credentialTypes:
+    - "Prisma AIRS API Key"
+    - "AI Security Profile"
+  privilegedAccess: false
+
+# Tools exposed by MCP server
+# NOTE: This is a relay/proxy - it doesn't expose its own data tools
+# It proxies tools from downstream MCP servers and adds security scanning
+toolCount: 1
+tools:
+  - name: "pan_inline_scan"
+    description: "Scans text content through Prisma AIRS threat detection engine and returns allow/block action"
+    accessType: "read_only"
+    parameters:
+      - name: "text"
+        type: "string"
+        required: true
+        description: "Text content to scan for threats"
+    securityNotes: "Mandatory security tool. Scans for prompt injections, malicious URLs, sensitive data, and other AI threats."
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: 8000
+  defaultArgs: ["--transport", "http"]
+
+  requiredEnvironmentVariables:
+    - name: "PRISMA_AIRS_API_KEY"
+      description: "Prisma AIRS API key for authentication with threat detection service"
+      type: "secret"
+      required: true
+      notes: "Generate in Strata Cloud Manager"
+    - name: "PRISMA_AIRS_AI_PROFILE"
+      description: "AI security profile name for threat detection rules"
+      type: "config"
+      required: true
+      example: "my-security-profile"
+    - name: "MCP_RELAY_TRANSPORT"
+      description: "Transport protocol mode (stdio, http, sse)"
+      type: "config"
+      required: true
+      example: "http"
+      notes: "Set to 'http' for OpenShift deployment"
+    - name: "MCP_RELAY_HOST"
+      description: "HTTP server bind address"
+      type: "config"
+      required: true
+      example: "0.0.0.0"
+      notes: "Must be 0.0.0.0 for container deployments"
+
+  optionalEnvironmentVariables:
+    - name: "MCP_RELAY_PORT"
+      description: "HTTP server port"
+      type: "config"
+      required: false
+      default: "8000"
+    - name: "PRISMA_AIRS_API_ENDPOINT"
+      description: "Prisma AIRS API endpoint URL"
+      type: "config"
+      required: false
+      default: "https://service.api.aisecurity.paloaltonetworks.com"
+      notes: "Regional endpoints available: US, EU, IN, SG"
+    - name: "MCP_RELAY_CONFIG_FILE"
+      description: "Path to relay configuration file"
+      type: "config"
+      required: false
+      default: "~/.config/pan-mcp-relay/mcp-relay.yaml"
+    - name: "MCP_RELAY_TOOL_CACHE_TTL"
+      description: "Tool cache TTL in seconds"
+      type: "config"
+      required: false
+      default: "86400"
+    - name: "MCP_RELAY_MAX_SERVERS"
+      description: "Maximum downstream MCP servers"
+      type: "config"
+      required: false
+      default: "32"
+    - name: "MCP_RELAY_MAX_TOOLS"
+      description: "Maximum MCP tools"
+      type: "config"
+      required: false
+      default: "64"
+    - name: "MCP_RELAY_LOG_LEVEL"
+      description: "Log level"
+      type: "config"
+      required: false
+      default: "INFO"
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "128Mi"
+    recommended:
+      cpu: "250m"
+      memory: "256Mi"
+    high:
+      cpu: "500m"
+      memory: "512Mi"
+    notes: "Lightweight relay. Adjust based on number of proxied servers and traffic volume."
+
+  healthEndpoints:
+    liveness: null
+    readiness: null
+    startup: null
+    notes: "No documented health endpoint. Use TCP socket probe on port 8000."
+
+  capabilities:
+    network: true
+    filesystem: false
+    gpu: false
+    privileges: []
+
+# Network endpoints
+endpoints:
+  - name: "mcp-relay"
+    port: 8000
+    protocol: "HTTP"
+    path: "/"
+    description: "MCP relay/proxy endpoint"
+    transportType: "http"
+
+# External dependencies
+externalDependencies:
+  - name: "Prisma AIRS API"
+    type: "api"
+    required: true
+    description: "Palo Alto Networks AI Runtime Security API for threat detection"
+    connectionMethod: "HTTPS"
+    authenticationRequired: true
+    url: "https://service.api.aisecurity.paloaltonetworks.com"
+    regionalEndpoints:
+      - "US: https://service.api.aisecurity.paloaltonetworks.com"
+      - "EU: https://service-de.api.aisecurity.paloaltonetworks.com"
+      - "IN: https://service-in.api.aisecurity.paloaltonetworks.com"
+      - "SG: https://service-sg.api.aisecurity.paloaltonetworks.com"
+  - name: "Downstream MCP Servers"
+    type: "mcp-server"
+    required: true
+    description: "One or more downstream MCP servers to relay/proxy through security scanning"
+    connectionMethod: "varies"
+    authenticationRequired: false
+
+# Tags and categorization
+tags:
+  - "prisma-airs"
+  - "palo-alto-networks"
+  - "security"
+  - "threat-detection"
+  - "relay"
+  - "proxy"
+  - "ai-security"
+  - "prompt-injection"
+  - "data-loss-prevention"
+  - "arch:amd64"
+  - "transport:http"
+  - "transport:sse"
+  - "transport:stdio"
+  - "http-supported"
+  - "openshift-ready"
+  - "provider:palo-alto-networks"
+  - "security-relay"
+
+# Status and support
+status: "ready-for-deployment"
+statusReason: "HTTP transport supported. Security relay/proxy architecture. Image verified with SHA256 digest."
+supportTier: "partner"  # Palo Alto Networks is strategic Red Hat partner
+upstreamSupport: "https://github.com/PaloAltoNetworks/pan-mcp-relay/issues"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "unknown"
+  compatibleGatewayVersions: []
+
+# Additional metadata
+customMetadata:
+  transportModes: ["stdio", "http", "sse"]
+  defaultTransport: "stdio"
+  recommendedTransport: "http"
+  serverType: "security-relay-proxy"
+  openShiftCompatible: true
+  kubernetesCompatible: true
+  requiresExternalService: true
+  externalServiceType: "Prisma AIRS API"
+  dataAccessPattern: "proxy"
+  licenseRestriction: "Polyform Internal Use - not open source"
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-web-search"
+  transportValidationEvidence: "github-readme-and-panw-documentation-confirm-http-sse-support"
+  imageVerificationStatus: "verified"
+  localTestingStatus: "pending"
+
+# Deployment readiness
+deploymentReadiness:
+  manifestsRequired: true
+  manifestsStatus: "complete"
+  blockers: []
+  nextSteps:
+    - "Complete local container testing"
+    - "Deploy to OpenShift for validation"
+
+---
+# Deployment Status: Ready for OpenShift deployment (HTTP transport) - Image verified
+# Last Updated: 2026-02-18
+

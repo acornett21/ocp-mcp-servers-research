@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-confluent
+  namespace: mcp-servers
+  labels:
+    app: mcp-confluent
+    app.kubernetes.io/name: mcp-confluent
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: confluent
+spec:
+  type: ClusterIP
+  selector:
+    app: mcp-confluent
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+    protocol: TCP
+  sessionAffinity: None

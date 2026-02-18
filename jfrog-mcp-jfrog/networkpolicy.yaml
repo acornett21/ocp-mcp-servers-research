@@ -1,0 +1,100 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: jfrog-mcp-jfrog
+  namespace: mcp-servers
+  labels:
+    app: jfrog-mcp-jfrog
+    app.kubernetes.io/name: jfrog-mcp-jfrog
+    app.kubernetes.io/component: network-policy
+    provider: jfrog
+spec:
+  podSelector:
+    matchLabels:
+      app: jfrog-mcp-jfrog
+
+  policyTypes:
+  - Ingress
+  - Egress
+
+  # =============================================================================
+  # Ingress Rules - Who can connect to this MCP server
+  # =============================================================================
+  ingress:
+  # Allow traffic from pods in the same namespace (mcp-servers)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-servers
+    ports:
+    - protocol: TCP
+      port: 8080
+
+  # Allow traffic from OpenShift AI namespace
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          opendatahub.io/dashboard: "true"
+    ports:
+    - protocol: TCP
+      port: 8080
+
+  # Allow traffic from MCP Gateway namespace (if deployed separately)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-gateway
+    ports:
+    - protocol: TCP
+      port: 8080
+
+  # =============================================================================
+  # Egress Rules - Where this MCP server can connect
+  # =============================================================================
+  egress:
+  # CRITICAL: Allow DNS resolution with empty namespaceSelector
+  # DO NOT use matchLabels: name: openshift-dns - it will break DNS
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+
+  # Allow HTTPS to JFrog Platform APIs
+  # The MCP server needs to communicate with the JFrog instance
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 443
+
+---
+# =============================================================================
+# NetworkPolicy Notes
+# =============================================================================
+#
+# DNS Resolution Fix:
+# - MUST use `namespaceSelector: {}` (empty) for DNS egress
+# - This allows DNS queries to openshift-dns namespace
+# - DO NOT use `matchLabels: name: openshift-dns` - it will fail
+#
+# JFrog Connection:
+# - Requires HTTPS (port 443) egress to JFrog Cloud or self-hosted instance
+# - For self-hosted JFrog on internal network, add specific rules
+# - Consider using ipBlock with CIDR for stricter security
+#
+# Example for restricting to specific JFrog instance:
+#   - to:
+#     - ipBlock:
+#         cidr: 10.0.0.0/8  # Your JFrog network
+#     ports:
+#     - protocol: TCP
+#       port: 443
+#
+# Ingress from OpenShift AI:
+# - Adjust namespace selector based on your OpenShift AI installation
+# - Check: oc get namespace <openshift-ai-namespace> --show-labels
+#
+# =============================================================================

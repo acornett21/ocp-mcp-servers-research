@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-server-elasticsearch-config
+  namespace: mcp-servers
+  labels:
+    app: mcp-server-elasticsearch
+    app.kubernetes.io/name: mcp-server-elasticsearch
+    app.kubernetes.io/component: configuration
+    provider: elastic
+data:
+  # =============================================================================
+  # Elasticsearch Connection Configuration (Non-Sensitive)
+  # =============================================================================
+
+  # Elasticsearch cluster endpoint URL
+  # Include protocol, hostname, and port
+  # Examples:
+  #   https://elasticsearch.example.com:9200
+  #   https://my-cluster.es.us-east-1.aws.found.io:9243
+  es-url: "https://elasticsearch.example.com:9200"
+
+  # =============================================================================
+  # Optional Configuration
+  # =============================================================================
+
+  # Skip SSL/TLS certificate verification
+  # Set to "true" only for development/testing - NOT recommended for production
+  # For production, configure proper CA certificates instead
+  es-ssl-skip-verify: "false"

@@ -1,0 +1,338 @@
+# Redis MCP Server - Metadata
+# McpServer Schema - stdio-only transport - NOT SUITABLE for OpenShift deployment (streamable-http planned)
+
+id: redis-mcp
+name: "Redis MCP Server"
+version: "1.0.0"
+description: "MCP server enabling AI agents and LLM clients to read, write, and query data in Redis with natural language commands. Supports strings, hashes, lists, sets, sorted sets, pub/sub, streams, JSON, and vector search."
+
+provider:
+  name: "Redis"
+  organization: "Redis Ltd."
+  url: "https://redis.io/"
+  contact: "https://github.com/redis/mcp-redis/issues"
+
+license:
+  type: "MIT"
+  url: "https://github.com/redis/mcp-redis/blob/main/LICENSE"
+
+# Container artifacts
+# NOTE: The catalog incorrectly lists quay.io/mcp-servers/uns-mcp as the image.
+# A dedicated redis-mcp image may exist at quay.io/mcp-servers/redis-mcp but
+# quay.io was returning 502 errors during research. The official Docker image
+# is mcp/redis on Docker Hub.
+artifacts:
+  - uri: "quay.io/mcp-servers/redis-mcp"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "unknown"
+    createdAt: null
+    updatedAt: null
+    notes: "Quay.io returned 502 during research. Image existence unverified. Official Docker Hub image: mcp/redis"
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/redis/mcp-redis"
+sourceCode: "https://github.com/redis/mcp-redis"
+documentationUrl: "https://redis.io/docs/latest/integrate/redis-mcp/"
+releaseNotes: null
+
+# Transport configuration - stdio ONLY (streamable-http planned)
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (LOCAL EXECUTION ONLY - streamable-http planned for future)"
+    port: null
+    protocol: "stdio"
+    notes: |
+      Only transport currently supported.
+      Documentation states: "Support to the streamable-http transport will be added in the future."
+
+deploymentMode: local
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  secureEndpoint: false
+  sast: false
+  readOnlyTools: false
+
+tags:
+  - database
+  - redis
+  - caching
+  - key-value
+  - vector-search
+  - pub-sub
+  - streams
+  - arch:amd64
+
+# Tool count
+toolCount: 20
+
+# Tools
+tools:
+  # String operations
+  - name: string_set
+    description: "Set string value with optional expiration"
+    accessType: read_write
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "Redis key"
+      - name: value
+        type: string
+        required: true
+        description: "Value to set"
+
+  - name: string_get
+    description: "Get string value by key"
+    accessType: read_only
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "Redis key"
+
+  # Hash operations
+  - name: hash_set
+    description: "Set hash field-value pairs (supports vector embedding storage)"
+    accessType: read_write
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "Hash key"
+
+  - name: hash_get
+    description: "Get hash field values"
+    accessType: read_only
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "Hash key"
+
+  # List operations
+  - name: list_append
+    description: "Append values to list (queues, activity feeds)"
+    accessType: read_write
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "List key"
+
+  - name: list_pop
+    description: "Pop values from list"
+    accessType: read_write
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "List key"
+
+  # Set operations
+  - name: set_add
+    description: "Add members to set"
+    accessType: read_write
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "Set key"
+
+  - name: set_members
+    description: "List set members"
+    accessType: read_only
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "Set key"
+
+  # Sorted set operations
+  - name: sorted_set_add
+    description: "Add members with scores (leaderboards, priority queues)"
+    accessType: read_write
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "Sorted set key"
+
+  - name: sorted_set_range
+    description: "Get members by score range"
+    accessType: read_only
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "Sorted set key"
+
+  # Pub/Sub
+  - name: publish
+    description: "Publish message to channel"
+    accessType: execute
+    parameters:
+      - name: channel
+        type: string
+        required: true
+        description: "Channel name"
+
+  # Streams
+  - name: stream_add
+    description: "Add entry to stream (event sourcing)"
+    accessType: read_write
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "Stream key"
+
+  - name: stream_read
+    description: "Read stream entries with consumer group support"
+    accessType: read_only
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "Stream key"
+
+  # JSON
+  - name: json_set
+    description: "Store JSON document with path-based access"
+    accessType: read_write
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "JSON key"
+
+  - name: json_get
+    description: "Get JSON document or path"
+    accessType: read_only
+    parameters:
+      - name: key
+        type: string
+        required: true
+        description: "JSON key"
+
+  # Search
+  - name: docs_search
+    description: "Natural language queries for Redis documentation"
+    accessType: read_only
+    parameters:
+      - name: query
+        type: string
+        required: true
+        description: "Search query"
+
+  # Vector search / Query engine
+  - name: vector_index_create
+    description: "Create vector index for similarity search"
+    accessType: read_write
+    parameters:
+      - name: indexName
+        type: string
+        required: true
+        description: "Index name"
+
+  - name: vector_search
+    description: "Perform vector similarity search"
+    accessType: read_only
+    parameters:
+      - name: indexName
+        type: string
+        required: true
+        description: "Index name"
+
+  # Server management
+  - name: server_info
+    description: "Get Redis server information"
+    accessType: read_only
+    parameters: []
+
+  - name: db_info
+    description: "Get database key count and statistics"
+    accessType: read_only
+    parameters: []
+
+# Runtime metadata
+runtimeMetadata:
+  language: python
+  languageVersion: "3.10+"
+  defaultPort: null
+  defaultArgs: []
+  requiredEnvironmentVariables:
+    - name: REDIS_HOST
+      description: "Redis server hostname"
+      source: configmap
+    - name: REDIS_PORT
+      description: "Redis server port"
+      source: configmap
+  optionalEnvironmentVariables:
+    - name: REDIS_DB
+      description: "Redis database number"
+      defaultValue: "0"
+    - name: REDIS_USERNAME
+      description: "Redis username for authentication"
+      source: secret
+    - name: REDIS_PWD
+      description: "Redis password for authentication"
+      source: secret
+    - name: REDIS_SSL
+      description: "Enable SSL/TLS connection"
+      defaultValue: "false"
+    - name: REDIS_SSL_CA_PATH
+      description: "Path to CA certificate"
+      defaultValue: ""
+    - name: REDIS_SSL_KEYFILE
+      description: "Path to client key file"
+      defaultValue: ""
+    - name: REDIS_SSL_CERTFILE
+      description: "Path to client certificate file"
+      defaultValue: ""
+    - name: REDIS_CLUSTER_MODE
+      description: "Enable Redis Cluster mode"
+      defaultValue: "false"
+    - name: REDIS_ENTRAID_AUTH_FLOW
+      description: "Azure EntraID auth flow (service_principal, managed_identity, default_credential)"
+      defaultValue: ""
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "128Mi"
+    recommended:
+      cpu: "250m"
+      memory: "256Mi"
+    high:
+      cpu: "500m"
+      memory: "512Mi"
+  healthEndpoints:
+    liveness: null
+    readiness: null
+  capabilities:
+    network: required
+    filesystem: read-only
+    gpu: false
+
+endpoints: []
+
+notes:
+  - "**DEPLOYMENT LIMITATION**: Only supports stdio transport (local execution only)"
+  - "**NOT SUITABLE** for OpenShift remote deployment - no HTTP/SSE transport support"
+  - "**FUTURE**: streamable-http transport planned but not yet available"
+  - Designed for local IDE integration (Claude Desktop, VS Code, Cursor, etc.)
+  - Supports comprehensive Redis data types (strings, hashes, lists, sets, sorted sets, streams, JSON)
+  - Vector search and indexing capabilities included
+  - Azure EntraID authentication support for Azure Managed Redis
+  - SSL/TLS support for secure connections
+  - Redis Cluster mode support
+  - PyPI package: redis-mcp-server
+  - Official Docker Hub image: mcp/redis
+  - "**CATALOG ERROR**: Red Hat catalog incorrectly lists quay.io/mcp-servers/uns-mcp as the image"
+  - Quay.io returned 502 errors during research - image existence at quay.io/mcp-servers/redis-mcp unverified
+  - MIT license, open source
+  - "RECOMMENDATION: Monitor upstream for streamable-http transport support"

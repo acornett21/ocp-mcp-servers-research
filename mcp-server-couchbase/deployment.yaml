@@ -1,0 +1,156 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-server-couchbase
+  namespace: mcp-servers
+  labels:
+    app: mcp-server-couchbase
+    app.kubernetes.io/name: mcp-server-couchbase
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: couchbase
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-server-couchbase
+  template:
+    metadata:
+      labels:
+        app: mcp-server-couchbase
+        app.kubernetes.io/name: mcp-server-couchbase
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: couchbase
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (single-arch image)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: mcp-server-couchbase
+        image: quay.io/mcp-servers/mcp-server-couchbase:runnable@sha256:935e862575d00d2e808d7358add0b20c512c0882247fee51b65a395a26acc899
+        imagePullPolicy: IfNotPresent
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false  # May need writable filesystem for temp files
+          runAsNonRoot: true
+
+        # Port for HTTP/SSE transport
+        ports:
+        - containerPort: 8000
+          name: http
+          protocol: TCP
+
+        # Environment variables from Secret (Couchbase credentials)
+        env:
+        - name: CB_CONNECTION_STRING
+          valueFrom:
+            secretKeyRef:
+              name: mcp-server-couchbase-credentials
+              key: cb-connection-string
+        - name: CB_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: mcp-server-couchbase-credentials
+              key: cb-username
+        - name: CB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: mcp-server-couchbase-credentials
+              key: cb-password
+
+        # Environment variables from ConfigMap (transport and configuration)
+        - name: CB_MCP_TRANSPORT
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-server-couchbase-config
+              key: cb-mcp-transport
+        - name: CB_MCP_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-server-couchbase-config
+              key: cb-mcp-host
+        - name: CB_MCP_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-server-couchbase-config
+              key: cb-mcp-port
+        - name: CB_MCP_READ_ONLY_MODE
+          valueFrom:
+            configMapKeyRef:
+              name: mcp-server-couchbase-config
+              key: cb-mcp-read-only-mode
+
+        # Volume mounts for writable cache
+        volumeMounts:
+        - name: uv-cache
+          mountPath: /opt/app-root/src/.cache
+
+        # Resource limits and requests (recommended tier)
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+
+        # Liveness probe (TCP socket - no HTTP health endpoint available)
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (TCP socket - no HTTP health endpoint available)
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (allow time for initialization)
+        startupProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 30  # 300 seconds total (30 * 10s)
+          successThreshold: 1
+
+      # Volumes for writable cache
+      volumes:
+      - name: uv-cache
+        emptyDir: {}
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

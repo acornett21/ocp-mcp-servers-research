@@ -1,0 +1,140 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edb-postgres-mcp
+  namespace: mcp-servers
+  labels:
+    app: edb-postgres-mcp
+    app.kubernetes.io/name: edb-postgres-mcp
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: enterprisedb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: edb-postgres-mcp
+  template:
+    metadata:
+      labels:
+        app: edb-postgres-mcp
+        app.kubernetes.io/name: edb-postgres-mcp
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: enterprisedb
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (single-arch image)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: edb-postgres-mcp
+        image: quay.io/mcp-servers/edb-postgres-mcp:10-03-2025@sha256:91f44f82f68b0329bc10ae17182db8536292748760b80c9d8a20b4c64a6b010c
+        imagePullPolicy: IfNotPresent
+
+        # Command-line arguments for transport and access mode
+        args:
+        - "--transport=streamable-http"
+        - "--access-mode=restricted"
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false  # Python may need writable filesystem for temp/cache files
+          runAsNonRoot: true
+
+        # Port for HTTP transport
+        ports:
+        - containerPort: 8000
+          name: http
+          protocol: TCP
+
+        # Environment variables from Secret (PostgreSQL credentials)
+        env:
+        - name: DATABASE_URI
+          valueFrom:
+            secretKeyRef:
+              name: edb-postgres-mcp-credentials
+              key: database-uri
+
+        # Optional environment variables from ConfigMap
+        - name: ALLOW_COMMENT_IN_RESTRICTED
+          valueFrom:
+            configMapKeyRef:
+              name: edb-postgres-mcp-config
+              key: allow-comment-in-restricted
+
+        # Volume mounts for writable cache
+        volumeMounts:
+        - name: tmp-cache
+          mountPath: /tmp
+        - name: app-cache
+          mountPath: /opt/app-root/src/.cache
+
+        # Resource limits and requests (recommended tier)
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "512Mi"
+          limits:
+            cpu: "1000m"
+            memory: "1Gi"
+
+        # Liveness probe (TCP socket - no HTTP health endpoint available)
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (TCP socket - no HTTP health endpoint available)
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (allow time for Python initialization)
+        startupProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 30  # 300 seconds total (30 * 10s)
+          successThreshold: 1
+
+      # Volumes for writable cache
+      volumes:
+      - name: tmp-cache
+        emptyDir: {}
+      - name: app-cache
+        emptyDir: {}
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

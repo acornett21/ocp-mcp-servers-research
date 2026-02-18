@@ -1,0 +1,149 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prisma-airs-mcp
+  namespace: mcp-servers
+  labels:
+    app: prisma-airs-mcp
+    app.kubernetes.io/name: prisma-airs-mcp
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: palo-alto-networks
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: prisma-airs-mcp
+  template:
+    metadata:
+      labels:
+        app: prisma-airs-mcp
+        app.kubernetes.io/name: prisma-airs-mcp
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: palo-alto-networks
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (assumed single-arch)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: prisma-airs-mcp
+        image: quay.io/mcp-servers/prisma-airs-mcp:10-06-2025@sha256:97bf03f9f40d5efbe48c747b7702ffc88b544aa8882b22b4e95d647b258dd318
+        imagePullPolicy: IfNotPresent
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false
+          runAsNonRoot: true
+
+        # Port for HTTP transport
+        ports:
+        - containerPort: 8000
+          name: http
+          protocol: TCP
+
+        # Environment variables from Secret (Prisma AIRS credentials)
+        env:
+        - name: PRISMA_AIRS_API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: prisma-airs-mcp-credentials
+              key: prisma-airs-api-key
+
+        # Environment variables from ConfigMap
+        - name: PRISMA_AIRS_AI_PROFILE
+          valueFrom:
+            configMapKeyRef:
+              name: prisma-airs-mcp-config
+              key: prisma-airs-ai-profile
+        - name: PRISMA_AIRS_API_ENDPOINT
+          valueFrom:
+            configMapKeyRef:
+              name: prisma-airs-mcp-config
+              key: prisma-airs-api-endpoint
+              optional: true
+        - name: MCP_RELAY_TRANSPORT
+          valueFrom:
+            configMapKeyRef:
+              name: prisma-airs-mcp-config
+              key: mcp-relay-transport
+        - name: MCP_RELAY_HOST
+          valueFrom:
+            configMapKeyRef:
+              name: prisma-airs-mcp-config
+              key: mcp-relay-host
+        - name: MCP_RELAY_PORT
+          valueFrom:
+            configMapKeyRef:
+              name: prisma-airs-mcp-config
+              key: mcp-relay-port
+              optional: true
+        - name: MCP_RELAY_LOG_LEVEL
+          valueFrom:
+            configMapKeyRef:
+              name: prisma-airs-mcp-config
+              key: mcp-relay-log-level
+              optional: true
+
+        # Resource limits and requests (recommended tier)
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+
+        # Liveness probe (TCP socket - no HTTP health endpoint documented)
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (TCP socket)
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe
+        startupProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 12
+          successThreshold: 1
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

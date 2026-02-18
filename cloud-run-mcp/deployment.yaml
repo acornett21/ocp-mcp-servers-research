@@ -1,0 +1,157 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloud-run-mcp
+  namespace: mcp-servers
+  labels:
+    app: cloud-run-mcp
+    app.kubernetes.io/name: cloud-run-mcp
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: google
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cloud-run-mcp
+  template:
+    metadata:
+      labels:
+        app: cloud-run-mcp
+        app.kubernetes.io/name: cloud-run-mcp
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: google
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (single-arch image)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: cloud-run-mcp
+        image: quay.io/mcp-servers/googlecloudplatform-cloud-run-mcp-1:runnable@sha256:14fe839d8e48741a2d20d1ec75efd594cdc7fc6b2b3a1eb2f42ab99462cc1d90
+        imagePullPolicy: IfNotPresent
+
+        # Explicit command required - image has no entrypoint/cmd set
+        command: ["node"]
+        args: ["/usr/src/app/mcp-server.js"]
+        workingDir: /usr/src/app
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false  # Node.js may need writable filesystem
+          runAsNonRoot: true
+
+        # Port for HTTP/SSE transport
+        ports:
+        - containerPort: 3000
+          name: http
+          protocol: TCP
+
+        # Environment variables from ConfigMap
+        env:
+        - name: GOOGLE_CLOUD_PROJECT
+          valueFrom:
+            configMapKeyRef:
+              name: cloud-run-mcp-config
+              key: google-cloud-project
+        - name: GOOGLE_CLOUD_REGION
+          valueFrom:
+            configMapKeyRef:
+              name: cloud-run-mcp-config
+              key: google-cloud-region
+
+        # GCP credentials path (mounted from secret)
+        - name: GOOGLE_APPLICATION_CREDENTIALS
+          value: "/etc/gcp/credentials.json"
+
+        # Force HTTP/SSE transport mode (not stdio)
+        # Without this, the server defaults to stdio when not running on GCP
+        - name: GCP_STDIO
+          value: "false"
+
+        # Optional configuration
+        - name: SKIP_IAM_CHECK
+          valueFrom:
+            configMapKeyRef:
+              name: cloud-run-mcp-config
+              key: skip-iam-check
+              optional: true
+
+        # Volume mounts
+        volumeMounts:
+        - name: gcp-credentials
+          mountPath: /etc/gcp
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+
+        # Resource limits and requests (reduced for constrained clusters)
+        resources:
+          requests:
+            cpu: "100m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+
+        # Liveness probe (TCP socket - no HTTP health endpoint documented)
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (allow time for Node.js initialization)
+        startupProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 30  # 150 seconds total
+          successThreshold: 1
+
+      # Volumes
+      volumes:
+      - name: gcp-credentials
+        secret:
+          secretName: cloud-run-mcp-credentials
+      - name: tmp
+        emptyDir: {}
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

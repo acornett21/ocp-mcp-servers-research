@@ -1,0 +1,369 @@
+# Postgres MCP Pro (PG Airman) - Metadata
+# McpServer Schema - HTTP/SSE transport supported - SUITABLE for OpenShift deployment
+
+id: edb-postgres-mcp
+name: "Postgres MCP Pro"
+version: "1.0.0"  # Based on image build date 2025-10-03
+description: "Allow AI models to provide intelligent assistance to manage and optimize PostgreSQL databases. Provides schema inspection, query execution, performance analysis, index tuning, and health checks."
+
+provider:
+  name: "EnterpriseDB"
+  organization: "EnterpriseDB Corporation"
+  url: "https://www.enterprisedb.com/"
+  contact: "https://github.com/EnterpriseDB/postgres-mcp/issues"
+
+license:
+  type: "MIT"
+  url: "https://github.com/EnterpriseDB/postgres-mcp/blob/main/LICENSE"
+  notes: "MIT License. Forked from Crystal DBA's postgres-mcp project."
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/edb-postgres-mcp:10-03-2025@sha256:91f44f82f68b0329bc10ae17182db8536292748760b80c9d8a20b4c64a6b010c"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "registry.access.redhat.com/ubi9/python-312"
+    createdAt: "2025-10-03T22:09:35Z"
+    updatedAt: "2025-10-03T22:09:35Z"
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/EnterpriseDB/postgres-mcp"
+sourceCode: "https://github.com/EnterpriseDB/postgres-mcp"
+documentationUrl: "https://github.com/EnterpriseDB/postgres-mcp"
+releaseNotes: null
+
+# Transport configuration - HTTP and SSE supported
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (default mode)"
+    port: null
+    protocol: "stdio"
+    notes: "Default mode when no --transport flag specified"
+  - type: "sse"
+    description: "Server-Sent Events transport for network deployments"
+    port: 8000
+    protocol: "SSE"
+    path: "/sse"
+    notes: |
+      - Enable via --transport=sse command-line argument
+      - Listens on port 8000 at /sse endpoint
+      - Suitable for web-based integrations
+  - type: "streamable-http"
+    description: "Streamable HTTP transport for network deployments"
+    port: 8000
+    protocol: "HTTP/1.1"
+    path: "/mcp"
+    notes: |
+      - Enable via --transport=streamable-http command-line argument
+      - Listens on port 8000 at /mcp endpoint
+      - **RECOMMENDED for OpenShift deployment**
+
+# Deployment characteristics
+deploymentMode: "remote"  # Can be deployed remotely via HTTP/SSE transport
+deploymentSuitability: "openshift-compatible"
+deploymentNotes: |
+  SUITABLE for OpenShift/Kubernetes remote deployment
+
+  Supported deployment methods:
+  - OpenShift/Kubernetes with streamable-http transport (RECOMMENDED)
+  - OpenShift/Kubernetes with SSE transport
+  - Local execution via stdio (development/testing)
+
+  Transport Configuration:
+  - Set --transport=streamable-http or --transport=sse in container args
+  - Expose port 8000 via Kubernetes Service
+  - Configure PostgreSQL connection via DATABASE_URI Secret
+
+  Access Modes:
+  - Use --access-mode=restricted for production (read-only queries)
+  - Use --access-mode=unrestricted for development (full read/write)
+
+  Required PostgreSQL Extensions:
+  - pg_stat_statements (for query performance analysis)
+  - hypopg (for hypothetical index simulation)
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "EnterpriseDB (Strategic Red Hat Partner)"
+  secureEndpoint: true  # HTTP/SSE network endpoints
+  sast: null  # Unknown if SAST scanning performed
+  signedImage: false  # Image digest available but not signed
+  readOnlyTools: false  # execute_sql can be read_write in unrestricted mode
+  requiresCredentials: true
+  credentialTypes:
+    - "PostgreSQL Connection URI (DATABASE_URI)"
+    - "OpenAI API Key (optional, for LLM-based index tuning)"
+  privilegedAccess: false
+
+# Tools exposed by MCP server
+toolCount: 10
+tools:
+  - name: "list_schemas"
+    description: "Lists all database schemas available in the PostgreSQL instance"
+    accessType: "read_only"
+    parameters: []
+    securityNotes: "Read-only metadata query."
+
+  - name: "list_objects"
+    description: "Lists database objects (tables, views, sequences, extensions) within a specified schema"
+    accessType: "read_only"
+    parameters:
+      - name: "schema"
+        type: "string"
+        required: true
+        description: "Schema name to list objects from"
+    securityNotes: "Read-only metadata query."
+
+  - name: "get_object_details"
+    description: "Provides information about a specific database object including columns, constraints, and indexes"
+    accessType: "read_only"
+    parameters:
+      - name: "object"
+        type: "string"
+        required: true
+        description: "Object identifier (schema.table format)"
+    securityNotes: "Read-only metadata query."
+
+  - name: "execute_sql"
+    description: "Executes SQL statements on the database. In restricted mode, only read-only queries allowed with execution time limits."
+    accessType: "read_write"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "SQL query to execute"
+    securityNotes: "In restricted mode: read-only transactions only with time limits. In unrestricted mode: full read/write access."
+
+  - name: "explain_query"
+    description: "Gets the execution plan for a SQL query describing how PostgreSQL will process it"
+    accessType: "read_only"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "SQL query to explain"
+      - name: "hypothetical_indexes"
+        type: "array"
+        required: false
+        description: "Optional hypothetical indexes to simulate"
+    securityNotes: "Read-only EXPLAIN analysis."
+
+  - name: "get_top_queries"
+    description: "Reports the slowest SQL queries based on total execution time using pg_stat_statements data"
+    accessType: "read_only"
+    parameters:
+      - name: "metric"
+        type: "string"
+        required: false
+        description: "Metric type to sort by"
+    securityNotes: "Read-only query against pg_stat_statements."
+
+  - name: "analyze_workload_indexes"
+    description: "Analyzes the database workload to identify resource-intensive queries and recommends optimal indexes"
+    accessType: "read_only"
+    parameters: []
+    securityNotes: "Read-only analysis using pg_stat_statements and hypothetical indexes via hypopg."
+
+  - name: "analyze_query_indexes"
+    description: "Analyzes a list of specific SQL queries (up to 10) and recommends optimal indexes"
+    accessType: "read_only"
+    parameters:
+      - name: "queries"
+        type: "array"
+        required: true
+        description: "List of SQL queries to analyze (maximum 10)"
+    securityNotes: "Read-only analysis using hypothetical indexes via hypopg."
+
+  - name: "analyze_db_health"
+    description: "Performs comprehensive health checks including buffer cache hit rates, connection health, constraint validation, index health, sequence limits, and vacuum health"
+    accessType: "read_only"
+    parameters: []
+    securityNotes: "Read-only health assessment across multiple database subsystems."
+
+  - name: "add_comment_to_object"
+    description: "Adds a comment to a table, view, or column. Allowed in restricted mode only if ALLOW_COMMENT_IN_RESTRICTED=true."
+    accessType: "read_write"
+    parameters:
+      - name: "object_type"
+        type: "string"
+        required: true
+        description: "Type of object (table, view, column)"
+      - name: "object_name"
+        type: "string"
+        required: true
+        description: "Object identifier"
+      - name: "comment"
+        type: "string"
+        required: true
+        description: "Comment text to add"
+    securityNotes: "Executes COMMENT ON statement. Controlled by ALLOW_COMMENT_IN_RESTRICTED in restricted mode."
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: 8000  # HTTP/SSE transport port
+  defaultArgs:
+    - "--transport=streamable-http"
+    - "--access-mode=restricted"
+
+  requiredEnvironmentVariables:
+    - name: "DATABASE_URI"
+      description: "PostgreSQL connection string"
+      type: "secret"
+      required: true
+      example: "postgresql://username:password@host:5432/dbname"
+      notes: "Full PostgreSQL connection URI including credentials"
+
+  optionalEnvironmentVariables:
+    - name: "ALLOW_COMMENT_IN_RESTRICTED"
+      description: "Controls whether COMMENT ON statements are allowed in restricted mode"
+      type: "config"
+      required: false
+      default: "true"
+      example: "true"
+    - name: "OPENAI_API_KEY"
+      description: "Required only for experimental LLM-based index tuning features"
+      type: "secret"
+      required: false
+      notes: "Only needed if using LLM-enhanced index recommendations"
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "256Mi"
+    recommended:
+      cpu: "500m"
+      memory: "512Mi"
+    high:
+      cpu: "1000m"
+      memory: "1Gi"
+    notes: "Adjust based on query complexity and database size. Index analysis may require more memory for large workloads."
+
+  healthEndpoints:
+    liveness: null  # No documented HTTP health endpoint
+    readiness: null  # No documented HTTP health endpoint
+    startup: null
+    notes: "Use TCP socket probe on port 8000 for liveness/readiness checks"
+
+  capabilities:
+    network: true  # HTTP/SSE network transport
+    filesystem: false
+    gpu: false
+    privileges: []
+
+# Network endpoints
+endpoints:
+  - name: "mcp-http"
+    port: 8000
+    protocol: "HTTP"
+    path: "/mcp"
+    description: "MCP Streamable HTTP server endpoint"
+    transportType: "streamable-http"
+  - name: "mcp-sse"
+    port: 8000
+    protocol: "HTTP"
+    path: "/sse"
+    description: "MCP SSE server endpoint"
+    transportType: "sse"
+
+# External dependencies
+externalDependencies:
+  - name: "PostgreSQL"
+    type: "database"
+    required: true
+    description: "PostgreSQL 15-18 database instance with pg_stat_statements and hypopg extensions"
+    connectionMethod: "TCP"
+    authenticationRequired: true
+    versions: "15, 16, 17, 18"
+    requiredExtensions:
+      - "pg_stat_statements"
+      - "hypopg"
+
+# Tags and categorization
+tags:
+  - "postgresql"
+  - "postgres"
+  - "database"
+  - "sql"
+  - "query-optimization"
+  - "index-tuning"
+  - "performance"
+  - "health-check"
+  - "schema-inspection"
+  - "enterprisedb"
+  - "edb"
+  - "arch:amd64"
+  - "transport:streamable-http"
+  - "transport:sse"
+  - "transport:stdio"
+  - "http-supported"
+  - "sse-supported"
+  - "openshift-ready"
+  - "requires-postgresql"
+  - "provider:enterprisedb"
+  - "redhat-ubi-base"
+  - "python-312"
+  - "mit-license"
+
+# Status and support
+status: "ready-for-deployment"
+statusReason: "HTTP/SSE transport supported - suitable for OpenShift deployment"
+supportTier: "partner"  # EnterpriseDB is strategic Red Hat partner
+upstreamSupport: "https://github.com/EnterpriseDB/postgres-mcp/issues"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "unknown"
+  compatibleGatewayVersions: []  # Needs testing with MCP Gateway
+
+# Additional metadata
+customMetadata:
+  transportModes: ["stdio", "sse", "streamable-http"]
+  defaultTransport: "stdio"
+  recommendedTransport: "streamable-http"
+  baseImageProvider: "Red Hat"
+  baseImageType: "UBI 9"
+  pythonVersion: "3.12"
+  openShiftCompatible: true
+  kubernetesCompatible: true
+  requiresExternalService: true
+  externalServiceType: "PostgreSQL"
+  dataAccessPattern: "read-write"
+  queryLanguage: "SQL"
+  accessModes: ["restricted", "unrestricted"]
+  recommendedAccessMode: "restricted"
+  upstreamProject: "Crystal DBA postgres-mcp"
+  indexTuningAlgorithm: "Anytime Algorithm (Microsoft SQL Server research)"
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-container-inspection"
+  transportValidationEvidence: "official-documentation-explicit-http-sse-support"
+  decisionRationale: "streamable-http-and-sse-confirmed-via-documentation"
+  localTestingStatus: "skipped-architecture-mismatch"
+  localTestingNote: "Could not test locally due to amd64 image on arm64 Mac. Documentation evidence is sufficient."
+
+# Deployment readiness
+deploymentReadiness:
+  manifestsRequired: true
+  manifestsStatus: "pending"
+  nextSteps:
+    - "Create deployment.yaml with --transport=streamable-http"
+    - "Create service.yaml exposing port 8000"
+    - "Create secret-template.yaml for DATABASE_URI"
+    - "Create configmap.yaml for optional settings"
+    - "Create networkpolicy.yaml for network isolation"
+    - "Create DEPLOYMENT.md with step-by-step guide"
+  estimatedComplexity: "medium"
+  blockers: []
+
+---
+# Deployment Status: Ready for OpenShift deployment (streamable-http transport)
+# Last Updated: 2026-02-18

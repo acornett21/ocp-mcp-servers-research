@@ -1,0 +1,173 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: yugabytedb-mcp-server
+  namespace: mcp-servers
+  labels:
+    app: yugabytedb-mcp-server
+    app.kubernetes.io/name: yugabytedb-mcp-server
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: yugabyte
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: yugabytedb-mcp-server
+  template:
+    metadata:
+      labels:
+        app: yugabytedb-mcp-server
+        app.kubernetes.io/name: yugabytedb-mcp-server
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: yugabyte
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (single-arch image)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: yugabytedb-mcp-server
+        image: quay.io/mcp-servers/yugabytedb-mcp-server:10-2-2025@sha256:c0eb1104c3860ad6532e4c6bfd7287a6fe0d782c5f3d472d7b512c5a5d61ea0d
+        imagePullPolicy: IfNotPresent
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false  # Python may need writable filesystem for temp/cache
+          runAsNonRoot: true
+
+        # Copy app to writable location and run from there
+        # /app is read-only in OpenShift (random UID), uv needs to write uv.lock
+        # The server listens on port 8080 in HTTP mode (hardcoded in server.py)
+        command: ["/bin/sh", "-c"]
+        args:
+        - |
+          cp -a /app /tmp/app && cd /tmp/app && exec uv run python src/server.py --transport http
+
+        # Port for HTTP transport (matches Dockerfile EXPOSE 8000)
+        ports:
+        - containerPort: 8080
+          name: http
+          protocol: TCP
+
+        # OpenShift compatibility: set HOME and cache dirs to writable location
+        # OpenShift runs with random UID, so HOME=/ is not writable
+        env:
+        - name: HOME
+          value: "/tmp"
+        - name: UV_CACHE_DIR
+          value: "/tmp/.cache/uv"
+        - name: XDG_CACHE_HOME
+          value: "/tmp/.cache"
+        - name: UV_PROJECT_ENVIRONMENT
+          value: "/tmp/.venv"
+
+        # Environment variables from Secret (database credentials)
+        - name: YUGABYTEDB_URL
+          valueFrom:
+            secretKeyRef:
+              name: yugabytedb-mcp-server-credentials
+              key: yugabytedb-url
+              optional: true  # Allow pod to start without secret for testing (uses image default)
+
+        # Environment variables from ConfigMap (transport config)
+        - name: YB_MCP_TRANSPORT
+          valueFrom:
+            configMapKeyRef:
+              name: yugabytedb-mcp-server-config
+              key: yb-mcp-transport
+        - name: YB_MCP_STATELESS_HTTP
+          valueFrom:
+            configMapKeyRef:
+              name: yugabytedb-mcp-server-config
+              key: yb-mcp-stateless-http
+              optional: true
+
+        # TLS configuration (optional - for YugabyteDB Aeon/Managed)
+        - name: YB_SSL_ROOT_CERT_PATH
+          valueFrom:
+            configMapKeyRef:
+              name: yugabytedb-mcp-server-config
+              key: yb-ssl-root-cert-path
+              optional: true
+        - name: YB_AWS_SSL_ROOT_CERT_SECRET_ARN
+          valueFrom:
+            secretKeyRef:
+              name: yugabytedb-mcp-server-credentials
+              key: yb-aws-ssl-root-cert-secret-arn
+              optional: true
+        - name: YB_AWS_SSL_ROOT_CERT_KEY
+          valueFrom:
+            configMapKeyRef:
+              name: yugabytedb-mcp-server-config
+              key: yb-aws-ssl-root-cert-key
+              optional: true
+        - name: YB_AWS_SSL_ROOT_CERT_SECRET_REGION
+          valueFrom:
+            configMapKeyRef:
+              name: yugabytedb-mcp-server-config
+              key: yb-aws-ssl-root-cert-secret-region
+              optional: true
+
+        # Resource limits and requests (recommended tier)
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+
+        # Liveness probe (TCP socket - no HTTP health endpoint documented)
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (TCP socket - no HTTP health endpoint documented)
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (allow time for Python initialization)
+        startupProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 12  # 60 seconds total (12 * 5s)
+          successThreshold: 1
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

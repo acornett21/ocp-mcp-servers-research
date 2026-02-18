@@ -1,0 +1,51 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+*.egg
+.venv/
+venv/
+
+# Node.js
+node_modules/
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Claude Code local config (machine-specific permissions and MCP server config)
+.mcp.json
+.claude/settings.local.json
+
+# Internal JIRA references
+RHAIRFE-1303.md
+
+# Playwright MCP logs
+.playwright-mcp/
+
+# Secrets and credentials - NEVER commit real secrets
+# secret-template.yaml files are safe (placeholder values only)
+*.secret.yaml
+*.credentials
+*.key
+*.pem
+*.env
+.env.*
+
+# Logs
+*.log
+
+# Temporary files
+tmp/
+.tmp/

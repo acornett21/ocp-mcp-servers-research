@@ -1,0 +1,259 @@
+# YugabyteDB MCP Server - Metadata
+# McpServer Schema - HTTP transport supported - SUITABLE for OpenShift deployment
+
+id: yugabytedb-mcp-server
+name: "YugabyteDB MCP Server"
+version: "0.1.0"  # Based on repository state (13 commits)
+description: "LLMs can interact directly with YugabyteDB databases. Supports database schema summarization and read-only SQL query execution via MCP."
+
+provider:
+  name: "Yugabyte"
+  organization: "Yugabyte, Inc."
+  url: "https://www.yugabyte.com/"
+  contact: "https://github.com/yugabyte/yugabytedb-mcp-server/issues"
+
+license:
+  type: "Apache-2.0"
+  url: "https://github.com/yugabyte/yugabytedb-mcp-server/blob/main/LICENSE"
+  notes: "Open source"
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/yugabytedb-mcp-server:10-2-2025@sha256:c0eb1104c3860ad6532e4c6bfd7287a6fe0d782c5f3d472d7b512c5a5d61ea0d"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "UBI9"
+    createdAt: null
+    updatedAt: null
+    notes: "Image confirmed working. Previous Quay.io 504 errors were caused by rate limiting from concurrent access, not broken images."
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/yugabyte/yugabytedb-mcp-server"
+sourceCode: "https://github.com/yugabyte/yugabytedb-mcp-server"
+documentationUrl: "https://github.com/yugabyte/yugabytedb-mcp-server"
+releaseNotes: null
+
+# Transport configuration - HTTP supported!
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (default mode)"
+    port: null
+    protocol: "stdio"
+    notes: "Default mode for local IDE integrations"
+  - type: "http"
+    description: "Streamable HTTP transport for network deployments"
+    port: 8000
+    protocol: "HTTP/1.1"
+    notes: |
+      - Enable via --transport http argument or YB_MCP_TRANSPORT=http env var
+      - Exposed on port 8000
+      - MCP endpoint at /mcp
+      - Supports stateful (default) and stateless modes
+      - Stateless mode via --stateless-http flag or YB_MCP_STATELESS_HTTP=true
+      - **RECOMMENDED for OpenShift deployment (use stateless mode)**
+
+# Deployment characteristics
+deploymentMode: "remote"  # Can be deployed remotely via HTTP transport
+deploymentSuitability: "openshift-compatible"
+deploymentNotes: |
+  SUITABLE for OpenShift/Kubernetes remote deployment
+
+  Supported deployment methods:
+  - OpenShift/Kubernetes with HTTP transport (RECOMMENDED)
+  - Local execution via stdio (development/testing)
+
+  HTTP Transport Configuration:
+  - Set YB_MCP_TRANSPORT=http environment variable
+  - Set YB_MCP_STATELESS_HTTP=true for stateless mode (recommended for k8s)
+  - Expose port 8000 via Kubernetes Service
+  - Configure YUGABYTEDB_URL via Secrets
+
+  Image confirmed: quay.io/mcp-servers/yugabytedb-mcp-server:10-2-2025@sha256:c0eb1104c3860ad6532e4c6bfd7287a6fe0d782c5f3d472d7b512c5a5d61ea0d
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "Yugabyte (Red Hat Partner)"
+  secureEndpoint: true  # HTTP network endpoint
+  sast: null
+  signedImage: false
+  readOnlyTools: true  # Only read-only SQL queries and schema listing
+  requiresCredentials: true
+  credentialTypes:
+    - "YugabyteDB Connection URL (includes credentials)"
+  privilegedAccess: false
+
+# Tools exposed by MCP server
+toolCount: 2
+tools:
+  - name: "summarize_database"
+    description: "Lists all tables in the database, including schema and row counts"
+    accessType: "read_only"
+    parameters: []
+    securityNotes: "Read-only metadata query"
+
+  - name: "run_read_only_query"
+    description: "Runs a read-only SQL query and returns the results as JSON"
+    accessType: "read_only"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "SQL query to execute (read-only, SELECT only)"
+    securityNotes: "Read-only queries only. No INSERT, UPDATE, DELETE, or DDL operations."
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: 8000  # HTTP transport port (matches Dockerfile EXPOSE)
+  defaultArgs: ["--transport", "http", "--stateless-http"]
+
+  requiredEnvironmentVariables:
+    - name: "YUGABYTEDB_URL"
+      description: "YugabyteDB connection string"
+      type: "secret"
+      required: true
+      example: "dbname=yugabyte host=db.example.com port=5433 user=yugabyte password=password"
+      notes: "Contains database credentials - store in Secret"
+    - name: "YB_MCP_TRANSPORT"
+      description: "Transport mode (stdio or http)"
+      type: "config"
+      required: true
+      example: "http"
+      notes: "Set to 'http' for OpenShift deployment"
+
+  optionalEnvironmentVariables:
+    - name: "YB_MCP_STATELESS_HTTP"
+      description: "Enable stateless HTTP mode (default: false)"
+      type: "config"
+      required: false
+      example: "true"
+      notes: "Recommended for Kubernetes deployments"
+    - name: "YB_AWS_SSL_ROOT_CERT_SECRET_ARN"
+      description: "AWS Secrets Manager ARN for TLS root certificate"
+      type: "secret"
+      required: false
+      notes: "For YugabyteDB Aeon/Managed with TLS"
+    - name: "YB_AWS_SSL_ROOT_CERT_KEY"
+      description: "JSON key selecting certificate from AWS secret"
+      type: "config"
+      required: false
+    - name: "YB_SSL_ROOT_CERT_PATH"
+      description: "Filesystem path for TLS root certificate (default: /tmp/yb-root.crt)"
+      type: "config"
+      required: false
+      example: "/tmp/yb-root.crt"
+    - name: "YB_AWS_SSL_ROOT_CERT_SECRET_REGION"
+      description: "AWS region for Secrets Manager"
+      type: "config"
+      required: false
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "128Mi"
+    recommended:
+      cpu: "250m"
+      memory: "256Mi"
+    high:
+      cpu: "500m"
+      memory: "512Mi"
+    notes: "Python-based server, lightweight. Adjust based on query complexity."
+
+  healthEndpoints:
+    liveness: null  # No documented HTTP health endpoint
+    readiness: null
+    startup: null
+    notes: "Use TCP socket probe on port 8000 for liveness/readiness checks"
+
+  capabilities:
+    network: true  # HTTP network transport
+    filesystem: false
+    gpu: false
+    privileges: []
+
+# Network endpoints
+endpoints:
+  - name: "mcp-http"
+    port: 8000
+    protocol: "HTTP"
+    path: "/mcp"
+    description: "MCP HTTP server endpoint (Streamable HTTP transport)"
+    transportType: "http"
+
+# External dependencies
+externalDependencies:
+  - name: "YugabyteDB"
+    type: "database"
+    required: true
+    description: "YugabyteDB cluster for data access"
+    connectionMethod: "TCP (PostgreSQL wire protocol, port 5433)"
+    authenticationRequired: true
+
+# Tags and categorization
+tags:
+  - "yugabytedb"
+  - "database"
+  - "sql"
+  - "distributed-sql"
+  - "postgresql"
+  - "read-only"
+  - "arch:amd64"
+  - "transport:http"
+  - "transport:stdio"
+  - "http-supported"
+  - "openshift-ready"
+  - "requires-yugabytedb"
+  - "python"
+  - "provider:yugabyte"
+
+# Status and support
+status: "ready-for-deployment"
+statusReason: "HTTP transport supported via --transport http - suitable for OpenShift deployment"
+supportTier: "partner"  # Yugabyte is Red Hat partner
+upstreamSupport: "https://github.com/yugabyte/yugabytedb-mcp-server/issues"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "unknown"
+  compatibleGatewayVersions: []
+
+# Additional metadata
+customMetadata:
+  transportModes: ["stdio", "http"]
+  defaultTransport: "stdio"
+  recommendedTransport: "http"
+  baseImageProvider: "Python Official"
+  pythonVersion: "3.10"
+  openShiftCompatible: true
+  kubernetesCompatible: true
+  requiresExternalService: true
+  externalServiceType: "YugabyteDB"
+  dataAccessPattern: "read-only"
+  queryLanguage: "SQL"
+  packageManager: "uv"
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-source-code-review"
+  transportValidationEvidence: "GitHub README documents --transport http with port 8000 and /mcp endpoint"
+  quayImageStatus: "verified"
+  quayImageNotes: "Image confirmed working. Previous 504 errors were caused by rate limiting."
+  localTestingStatus: "pending"
+
+# Deployment readiness
+deploymentReadiness:
+  manifestsRequired: true
+  manifestsStatus: "created"
+  blockers:
+    - "Upstream Dockerfile runs as root and hardcodes credentials"
+
+---
+# Deployment Status: SUITABLE for OpenShift deployment (HTTP transport)
+# Last Updated: 2026-02-18

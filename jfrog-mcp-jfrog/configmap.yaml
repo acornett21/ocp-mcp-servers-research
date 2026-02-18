@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: jfrog-mcp-jfrog-config
+  namespace: mcp-servers
+  labels:
+    app: jfrog-mcp-jfrog
+    app.kubernetes.io/name: jfrog-mcp-jfrog
+    app.kubernetes.io/component: configuration
+    provider: jfrog
+data:
+  # =============================================================================
+  # JFrog Platform Configuration (Non-Sensitive)
+  # =============================================================================
+
+  # JFrog Platform URL (REQUIRED)
+  # Format: https://<your-instance>.jfrog.io
+  # Or self-hosted: https://<your-domain>/artifactory
+  jfrog-url: "https://YOUR_INSTANCE.jfrog.io"
+
+  # =============================================================================
+  # Transport Configuration
+  # =============================================================================
+
+  # Transport mode for MCP server
+  # Options: stdio, sse
+  # For OpenShift deployment, use 'sse' (required)
+  transport: "sse"
+
+  # SSE server port (must match deployment containerPort)
+  port: "8080"
+
+  # =============================================================================
+  # SSE Configuration (Optional)
+  # =============================================================================
+
+  # CORS allowed origin (default: * - allows all origins)
+  # Restrict for production: set to specific client origins
+  cors-origin: "*"
+
+  # Logging level (default: INFO)
+  # Options: DEBUG, INFO, WARN, ERROR
+  log-level: "INFO"
+
+  # Maximum SSE reconnection attempts (default: 5)
+  max-reconnect-attempts: "5"
+
+  # Base reconnection delay in milliseconds (default: 2000)
+  # Uses exponential backoff
+  reconnect-delay-ms: "2000"

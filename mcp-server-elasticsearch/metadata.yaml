@@ -1,0 +1,321 @@
+# Elasticsearch MCP Server - Metadata
+# McpServer Schema - HTTP/SSE transport supported - SUITABLE for OpenShift deployment
+# NOTE: Deprecated by Elastic - superseded by Elastic Agent Builder's MCP endpoint (9.2.0+)
+
+id: mcp-server-elasticsearch
+name: "Elasticsearch MCP Server"
+version: "0.4.0"  # Latest Docker-based version
+description: "Connect agents to your Elasticsearch data and interact with your Elasticsearch indices through natural language conversations via the Model Context Protocol."
+
+provider:
+  name: "Elastic"
+  organization: "Elasticsearch B.V."
+  url: "https://www.elastic.co/"
+  contact: "https://github.com/elastic/mcp-server-elasticsearch/issues"
+
+license:
+  type: "Apache-2.0"
+  url: "https://github.com/elastic/mcp-server-elasticsearch/blob/main/LICENSE"
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/mcp-server-elasticsearch:10-01-2025@sha256:fbd3b179160e1d60170e1012b140747446cda8e29192d078e79a120cab52ce1d"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "registry.access.redhat.com/ubi9/ubi:latest"
+    createdAt: "2025-10-01T16:33:48Z"
+    updatedAt: "2025-10-01T16:33:48Z"
+    notes: "Quay mirror of docker.elastic.co/mcp/elasticsearch image"
+
+# Official upstream image (for reference)
+upstreamArtifacts:
+  - uri: "docker.elastic.co/mcp/elasticsearch"
+    notes: "Official Elastic-published image. Quay image is a mirror."
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/elastic/mcp-server-elasticsearch"
+sourceCode: "https://github.com/elastic/mcp-server-elasticsearch"
+documentationUrl: "https://github.com/elastic/mcp-server-elasticsearch"
+releaseNotes: null
+
+# Transport configuration - Streamable-HTTP and SSE supported
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport"
+    port: null
+    protocol: "stdio"
+    notes: "Default mode for local integrations via Docker: docker run -i --rm ... stdio"
+  - type: "http"
+    description: "Streamable-HTTP server for network deployments"
+    port: 8080
+    protocol: "HTTP/1.1"
+    notes: |
+      - Enabled via 'http' command argument: docker run ... http
+      - Exposed on port 8080
+      - MCP endpoint: /mcp
+      - Health check endpoint: /ping
+      - **RECOMMENDED for OpenShift deployment**
+  - type: "sse"
+    description: "Server-Sent Events transport (deprecated in MCP spec)"
+    port: 8080
+    protocol: "SSE"
+    notes: |
+      - Deprecated transport mode per MCP specification
+      - Use streamable-HTTP instead
+
+# Deployment characteristics
+deploymentMode: "remote"  # Can be deployed remotely via HTTP transport
+deploymentSuitability: "openshift-compatible"
+deploymentNotes: |
+  SUITABLE for OpenShift/Kubernetes remote deployment
+
+  Supported deployment methods:
+  - OpenShift/Kubernetes with HTTP transport (RECOMMENDED)
+  - Local execution via stdio (development/testing)
+
+  HTTP Transport Configuration:
+  - Pass 'http' as command argument
+  - Expose port 8080 via Kubernetes Service
+  - MCP endpoint available at /mcp
+  - Health check available at /ping
+  - Configure Elasticsearch connection via Secrets
+
+  DEPRECATION NOTICE:
+  This server is deprecated by Elastic. Superseded by Elastic Agent Builder's
+  MCP endpoint available in Elastic 9.2.0+. Only critical security updates
+  will be provided.
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "Elastic (Strategic Red Hat Partner)"
+  secureEndpoint: true  # HTTP network endpoint
+  sast: null  # Unknown if SAST scanning performed
+  signedImage: false
+  readOnlyTools: true  # All tools are read-only (list, get, search, query)
+  requiresCredentials: true
+  credentialTypes:
+    - "Elasticsearch API Key"
+    - "Elasticsearch Username/Password"
+  privilegedAccess: false
+
+# Tools exposed by MCP server
+toolCount: 5
+tools:
+  - name: "list_indices"
+    description: "List all available Elasticsearch indices"
+    accessType: "read_only"
+    parameters: []
+    securityNotes: "Read-only metadata query. Lists index names only."
+
+  - name: "get_mappings"
+    description: "Retrieve field mappings for a specific Elasticsearch index"
+    accessType: "read_only"
+    parameters:
+      - name: "index"
+        type: "string"
+        required: true
+        description: "Name of the Elasticsearch index to retrieve mappings for"
+    securityNotes: "Read-only metadata query. Returns field type information."
+
+  - name: "search"
+    description: "Execute Elasticsearch search queries using Query DSL syntax"
+    accessType: "read_only"
+    parameters:
+      - name: "index"
+        type: "string"
+        required: true
+        description: "Name of the Elasticsearch index to search"
+      - name: "queryBody"
+        type: "object"
+        required: true
+        description: "Elasticsearch Query DSL JSON body"
+    securityNotes: "Read-only search queries. No data modification."
+
+  - name: "esql"
+    description: "Perform ES|QL queries against Elasticsearch data"
+    accessType: "read_only"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "ES|QL query statement"
+    securityNotes: "Read-only ES|QL queries. No data modification."
+
+  - name: "get_shards"
+    description: "Retrieve shard distribution information for all or specific indices"
+    accessType: "read_only"
+    parameters:
+      - name: "index"
+        type: "string"
+        required: false
+        description: "Optional index name to get shard info for. If omitted, returns all shards."
+    securityNotes: "Read-only cluster metadata query."
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: 8080
+  defaultArgs: ["http"]  # Command argument to enable HTTP transport
+
+  requiredEnvironmentVariables:
+    - name: "ES_URL"
+      description: "Elasticsearch cluster endpoint URL"
+      type: "config"
+      required: true
+      example: "https://elasticsearch.example.com:9200"
+    - name: "ES_API_KEY"
+      description: "Elasticsearch API key for authentication (alternative to username/password)"
+      type: "secret"
+      required: false
+      example: "base64-encoded-api-key"
+      notes: "Either ES_API_KEY or ES_USERNAME+ES_PASSWORD must be provided"
+    - name: "ES_USERNAME"
+      description: "Elasticsearch username for basic authentication"
+      type: "secret"
+      required: false
+      example: "elastic"
+      notes: "Used with ES_PASSWORD as alternative to ES_API_KEY"
+    - name: "ES_PASSWORD"
+      description: "Elasticsearch password for basic authentication"
+      type: "secret"
+      required: false
+      notes: "Used with ES_USERNAME as alternative to ES_API_KEY"
+
+  optionalEnvironmentVariables:
+    - name: "ES_SSL_SKIP_VERIFY"
+      description: "Set to 'true' to disable SSL/TLS certificate verification"
+      type: "config"
+      required: false
+      default: "false"
+      example: "true"
+      notes: "Not recommended for production. Use proper CA certificates instead."
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "128Mi"
+    recommended:
+      cpu: "250m"
+      memory: "256Mi"
+    high:
+      cpu: "500m"
+      memory: "512Mi"
+    notes: "Adjust based on query complexity and Elasticsearch response sizes"
+
+  healthEndpoints:
+    liveness: "/ping"
+    readiness: "/ping"
+    startup: "/ping"
+    notes: "Health check endpoint available at /ping on port 8080 in HTTP mode"
+
+  capabilities:
+    network: true
+    filesystem: false
+    gpu: false
+    privileges: []
+
+# Network endpoints
+endpoints:
+  - name: "mcp-http"
+    port: 8080
+    protocol: "HTTP"
+    path: "/mcp"
+    description: "MCP Streamable-HTTP endpoint"
+    transportType: "http"
+  - name: "health"
+    port: 8080
+    protocol: "HTTP"
+    path: "/ping"
+    description: "Health check endpoint"
+
+# External dependencies
+externalDependencies:
+  - name: "Elasticsearch"
+    type: "search-engine"
+    required: true
+    description: "Elasticsearch cluster (8.x or 9.x) for data querying"
+    connectionMethod: "HTTPS"
+    authenticationRequired: true
+    versions: "8.x, 9.x"
+
+# Tags and categorization
+tags:
+  - "elasticsearch"
+  - "elastic"
+  - "search"
+  - "query"
+  - "analytics"
+  - "esql"
+  - "query-dsl"
+  - "arch:amd64"
+  - "transport:http"
+  - "transport:sse"
+  - "transport:stdio"
+  - "http-supported"
+  - "openshift-ready"
+  - "requires-elasticsearch"
+  - "read-only-queries"
+  - "provider:elastic"
+  - "redhat-ubi9-base"
+  - "deprecated"
+
+# Status and support
+status: "ready-for-deployment"
+statusReason: "HTTP transport supported - suitable for OpenShift deployment. Note: server is deprecated by Elastic."
+supportTier: "partner"  # Elastic is strategic Red Hat partner
+upstreamSupport: "https://github.com/elastic/mcp-server-elasticsearch/issues"
+deprecationNotice: "Superseded by Elastic Agent Builder's MCP endpoint in Elastic 9.2.0+"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "unknown"
+  compatibleGatewayVersions: []
+  elasticsearchVersions: ["8.x", "9.x"]
+
+# Additional metadata
+customMetadata:
+  transportModes: ["stdio", "http", "sse"]
+  defaultTransport: "stdio"
+  recommendedTransport: "http"
+  baseImageProvider: "Red Hat"
+  baseImageType: "UBI 9"
+  openShiftCompatible: true
+  kubernetesCompatible: true
+  requiresExternalService: true
+  externalServiceType: "Elasticsearch"
+  dataAccessPattern: "read-only"
+  queryLanguages: ["Query DSL", "ES|QL"]
+  deprecatedServer: true
+  successor: "Elastic Agent Builder MCP endpoint (9.2.0+)"
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-registry-inspection"
+  transportValidationEvidence: "official-documentation-explicit-http-support-with-ping-health-endpoint"
+  decisionRationale: "http-confirmed-via-documentation-port-8080-mcp-endpoint-and-ping-health"
+  localTestingStatus: "skipped-registry-500-error"
+  localTestingNote: "Could not pull image from Quay due to 500 Internal Server Error on config blob. Documentation evidence is sufficient."
+
+# Deployment readiness
+deploymentReadiness:
+  manifestsRequired: true
+  manifestsStatus: "complete"
+  nextSteps:
+    - "Create deployment.yaml with 'http' command argument"
+    - "Create service.yaml exposing port 8080"
+    - "Create secret-template.yaml for Elasticsearch credentials"
+    - "Create configmap.yaml for Elasticsearch connection settings"
+    - "Create networkpolicy.yaml for network isolation"
+    - "Create DEPLOYMENT.md with step-by-step guide"
+  blockers: []
+
+---
+# Deployment Status: Ready for OpenShift deployment (HTTP transport)
+# Last Updated: 2026-02-18

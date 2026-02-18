@@ -1,0 +1,180 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dynatrace-mcp
+  namespace: mcp-servers
+  labels:
+    app: dynatrace-mcp
+    app.kubernetes.io/name: dynatrace-mcp
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: dynatrace
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dynatrace-mcp
+  template:
+    metadata:
+      labels:
+        app: dynatrace-mcp
+        app.kubernetes.io/name: dynatrace-mcp
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: dynatrace
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (single-arch image)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: dynatrace-mcp
+        image: quay.io/mcp-servers/dynatrace-mcp:10-01-2025@sha256:f72c1d456fe9101d2742c17f6000a56e53976e45fb401ed817f38ef49056e1a9
+        imagePullPolicy: IfNotPresent
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false  # Node.js may need writable filesystem for temp files
+          runAsNonRoot: true
+
+        # Command for HTTP transport mode
+        # The S2I-based image has no explicit entrypoint, so we must specify the command
+        # Default would be: node dist/index.js (via npm start)
+        # Add --http --port --host flags for network deployment
+        command:
+        - "node"
+        - "dist/index.js"
+        args:
+        - "--http"
+        - "--port"
+        - "8585"
+        - "--host"
+        - "0.0.0.0"
+
+        # Port for HTTP transport
+        ports:
+        - containerPort: 8585
+          name: http
+          protocol: TCP
+
+        # Environment variables from Secret (Dynatrace credentials)
+        env:
+        - name: DT_PLATFORM_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: dynatrace-mcp-credentials
+              key: dt-platform-token
+              optional: true  # Optional if using OAuth
+        - name: OAUTH_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: dynatrace-mcp-credentials
+              key: oauth-client-id
+              optional: true  # Optional if using platform token
+        - name: OAUTH_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: dynatrace-mcp-credentials
+              key: oauth-client-secret
+              optional: true  # Optional if using platform token
+        - name: SLACK_CONNECTION_ID
+          valueFrom:
+            secretKeyRef:
+              name: dynatrace-mcp-credentials
+              key: slack-connection-id
+              optional: true  # Only needed for Slack integration
+
+        # Environment variables from ConfigMap (non-sensitive config)
+        - name: DT_ENVIRONMENT
+          valueFrom:
+            configMapKeyRef:
+              name: dynatrace-mcp-config
+              key: dt-environment
+        - name: DT_GRAIL_QUERY_BUDGET_GB
+          valueFrom:
+            configMapKeyRef:
+              name: dynatrace-mcp-config
+              key: dt-grail-query-budget-gb
+              optional: true
+
+        # Proxy configuration (optional)
+        - name: HTTPS_PROXY
+          valueFrom:
+            configMapKeyRef:
+              name: dynatrace-mcp-config
+              key: https-proxy
+              optional: true
+        - name: HTTP_PROXY
+          valueFrom:
+            configMapKeyRef:
+              name: dynatrace-mcp-config
+              key: http-proxy
+              optional: true
+        - name: NO_PROXY
+          valueFrom:
+            configMapKeyRef:
+              name: dynatrace-mcp-config
+              key: no-proxy
+              optional: true
+
+        # Resource limits and requests (recommended tier)
+        resources:
+          requests:
+            cpu: "250m"
+            memory: "256Mi"
+          limits:
+            cpu: "500m"
+            memory: "512Mi"
+
+        # Liveness probe (TCP socket - no HTTP health endpoint documented)
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (TCP socket - no HTTP health endpoint documented)
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (allow time for Node.js initialization)
+        startupProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 12  # 60 seconds total (12 * 5s)
+          successThreshold: 1
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

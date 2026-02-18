@@ -1,0 +1,154 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mongodb-mcp-server
+  namespace: mcp-servers
+  labels:
+    app: mongodb-mcp-server
+    app.kubernetes.io/name: mongodb-mcp-server
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: mongodb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mongodb-mcp-server
+  template:
+    metadata:
+      labels:
+        app: mongodb-mcp-server
+        app.kubernetes.io/name: mongodb-mcp-server
+        app.kubernetes.io/component: mcp-server
+        app.kubernetes.io/part-of: mcp-platform
+        provider: mongodb
+    spec:
+      # Security context for pod
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+
+      # Node affinity for amd64 architecture (single-arch image)
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+
+      containers:
+      - name: mongodb-mcp-server
+        image: quay.io/mcp-servers/mongodb-mcp-server:10-01-2025@sha256:db0af62ed8a85eb694969c167031129cfec7c6e12ab59fbb79317e7702355079
+        imagePullPolicy: IfNotPresent
+
+        # Command-line arguments for transport and read-only mode
+        args:
+        - "--transport"
+        - "http"
+        - "--httpHost"
+        - "0.0.0.0"
+        - "--httpPort"
+        - "9002"
+        - "--readOnly"
+
+        # Container security context
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: false  # Node.js may need writable filesystem for logs and exports
+          runAsNonRoot: true
+
+        # Port for HTTP transport
+        ports:
+        - containerPort: 9002
+          name: http
+          protocol: TCP
+
+        # Environment variables from Secret (MongoDB credentials)
+        env:
+        - name: MDB_MCP_CONNECTION_STRING
+          valueFrom:
+            secretKeyRef:
+              name: mongodb-mcp-server-credentials
+              key: connection-string
+
+        # Optional: Atlas API credentials (uncomment if needed)
+        # - name: MDB_MCP_API_CLIENT_ID
+        #   valueFrom:
+        #     secretKeyRef:
+        #       name: mongodb-mcp-server-credentials
+        #       key: atlas-api-client-id
+        # - name: MDB_MCP_API_CLIENT_SECRET
+        #   valueFrom:
+        #     secretKeyRef:
+        #       name: mongodb-mcp-server-credentials
+        #       key: atlas-api-client-secret
+
+        # Volume mounts for writable directories
+        volumeMounts:
+        - name: tmp-cache
+          mountPath: /tmp
+        - name: app-logs
+          mountPath: /opt/app-root/src/.mongodb
+        - name: app-exports
+          mountPath: /opt/app-root/src/exports
+
+        # Resource limits and requests (recommended tier)
+        resources:
+          requests:
+            cpu: "500m"
+            memory: "512Mi"
+          limits:
+            cpu: "1000m"
+            memory: "1Gi"
+
+        # Liveness probe (TCP socket)
+        livenessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Readiness probe (TCP socket)
+        readinessProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+          successThreshold: 1
+
+        # Startup probe (allow time for Node.js initialization)
+        startupProbe:
+          tcpSocket:
+            port: http
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 24  # 120 seconds total (24 * 5s)
+          successThreshold: 1
+
+      # Volumes for writable directories
+      volumes:
+      - name: tmp-cache
+        emptyDir: {}
+      - name: app-logs
+        emptyDir: {}
+      - name: app-exports
+        emptyDir: {}
+
+      # Restart policy
+      restartPolicy: Always
+
+      # DNS policy
+      dnsPolicy: ClusterFirst

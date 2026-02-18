@@ -1,0 +1,89 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcp-confluent-config
+  namespace: mcp-servers
+  labels:
+    app: mcp-confluent
+    app.kubernetes.io/name: mcp-confluent
+    app.kubernetes.io/component: configuration
+    provider: confluent
+data:
+  # =============================================================================
+  # HTTP/SSE Transport Configuration (Required for OpenShift)
+  # =============================================================================
+
+  # Bind address - MUST be 0.0.0.0 for container deployment
+  # Default is 127.0.0.1 which will NOT work in containers
+  http-host: "0.0.0.0"
+
+  # HTTP transport port
+  http-port: "8080"
+
+  # HTTP endpoint path for MCP requests
+  http-mcp-endpoint-path: "/mcp"
+
+  # SSE endpoint path for establishing connections
+  sse-mcp-endpoint-path: "/sse"
+
+  # SSE message endpoint path
+  sse-mcp-message-endpoint-path: "/messages"
+
+  # Allowed hosts for DNS rebinding protection
+  # Include service name and FQDN for in-cluster access
+  mcp-allowed-hosts: "mcp-confluent,mcp-confluent.mcp-servers.svc.cluster.local,localhost,127.0.0.1"
+
+  # Log level (trace, debug, info, warn, error, fatal)
+  log-level: "info"
+
+  # =============================================================================
+  # Kafka Cluster Configuration (Optional)
+  # =============================================================================
+
+  # Kafka broker addresses (host1:port1,host2:port2)
+  # bootstrap-servers: "pkc-xxxxx.us-east-1.aws.confluent.cloud:9092"
+
+  # Kafka cluster ID within Confluent Cloud
+  # kafka-cluster-id: "lkc-xxxxxx"
+
+  # Kafka environment ID (must start with 'env-' prefix)
+  # kafka-env-id: "env-xxxxxx"
+
+  # Kafka REST API endpoint
+  # kafka-rest-endpoint: "https://pkc-xxxxx.us-east-1.aws.confluent.cloud:443"
+
+  # =============================================================================
+  # Confluent Cloud Configuration (Optional)
+  # =============================================================================
+
+  # Confluent Cloud REST API base URL
+  # confluent-cloud-rest-endpoint: "https://api.confluent.cloud"
+
+  # =============================================================================
+  # Flink Configuration (Optional - for Flink SQL operations)
+  # =============================================================================
+
+  # Flink environment ID (must start with 'env-' prefix)
+  # flink-env-id: "env-xxxxxx"
+
+  # Flink organization ID
+  # flink-org-id: "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+
+  # Human-readable Flink environment name
+  # flink-env-name: "production"
+
+  # Kafka cluster name used as Flink database reference
+  # flink-database-name: "my-kafka-cluster"
+
+  # Flink compute pool ID (must start with 'lfcp-' prefix)
+  # flink-compute-pool-id: "lfcp-xxxxxx"
+
+  # Flink REST API endpoint
+  # flink-rest-endpoint: "https://flink.us-east-1.aws.confluent.cloud"
+
+  # =============================================================================
+  # Schema Registry Configuration (Optional)
+  # =============================================================================
+
+  # Schema Registry endpoint URL
+  # schema-registry-endpoint: "https://psrc-xxxxx.us-east-1.aws.confluent.cloud"

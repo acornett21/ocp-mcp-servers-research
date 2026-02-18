@@ -1,0 +1,21 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: terraform-mcp-server
+  namespace: mcp-servers
+  labels:
+    app: terraform-mcp-server
+    app.kubernetes.io/name: terraform-mcp-server
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-platform
+    provider: hashicorp
+spec:
+  type: ClusterIP
+  selector:
+    app: terraform-mcp-server
+  ports:
+  - name: http
+    port: 8080
+    targetPort: http
+    protocol: TCP
+  sessionAffinity: None

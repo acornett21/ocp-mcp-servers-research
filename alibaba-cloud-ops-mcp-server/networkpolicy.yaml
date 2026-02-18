@@ -1,0 +1,66 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: alibaba-cloud-ops-mcp-server
+  namespace: mcp-servers
+  labels:
+    app: alibaba-cloud-ops-mcp
+    app.kubernetes.io/name: alibaba-cloud-ops-mcp-server
+  annotations:
+    description: "Network policy for Alibaba Cloud OPS MCP Server"
+spec:
+  podSelector:
+    matchLabels:
+      app: alibaba-cloud-ops-mcp
+      app.kubernetes.io/name: alibaba-cloud-ops-mcp-server
+
+  policyTypes:
+  - Ingress
+  - Egress
+
+  ingress:
+  # Allow ingress from any pod in the same namespace
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-servers
+    ports:
+    - protocol: TCP
+      port: 8080
+    - protocol: TCP
+      port: 8000
+
+  # Allow ingress from OpenShift AI namespace (if different)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          opendatahub.io/dashboard: "true"
+    ports:
+    - protocol: TCP
+      port: 8080
+    - protocol: TCP
+      port: 8000
+
+  egress:
+  # Allow DNS resolution (to any destination for DNS queries)
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+
+  # Allow HTTPS to Alibaba Cloud APIs
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 443
+
+  # Allow HTTP (if needed for specific APIs)
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 80

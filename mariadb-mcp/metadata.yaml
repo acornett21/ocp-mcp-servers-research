@@ -1,0 +1,456 @@
+# MariaDB MCP Server - Metadata
+# McpServer Schema - HTTP/SSE transport supported - SUITABLE for OpenShift deployment
+
+id: mariadb-mcp
+name: "MCP MariaDB Server"
+version: "1.0.0"  # Based on image build date 2025-10-03
+description: "A standard interface for managing and querying MariaDB databases. Supports SQL operations, schema inspection, and optional vector/embedding-based semantic search."
+
+provider:
+  name: "MariaDB"
+  organization: "MariaDB Corporation"
+  url: "https://mariadb.com/"
+  contact: "https://github.com/mariadb/mcp/issues"
+
+license:
+  type: "MIT"
+  url: "https://github.com/mariadb/mcp/blob/main/LICENSE"
+  notes: "MIT License"
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/mariadb-mcp:10-3-2025@sha256:95c179d08dad661bfb8fc0f6959976f9ad3f90d70a8ccb831978958e58bca73e"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "registry.access.redhat.com/ubi9/python-311"
+    createdAt: "2025-10-03T20:34:43Z"
+    updatedAt: "2025-10-03T20:34:43Z"
+    notes: "Large image (~8GB+ compressed) due to bundled Hugging Face model layers"
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/mariadb/mcp"
+sourceCode: "https://github.com/mariadb/mcp"
+documentationUrl: "https://github.com/mariadb/mcp"
+releaseNotes: null
+
+# Transport configuration - HTTP and SSE supported
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (default mode)"
+    port: null
+    protocol: "stdio"
+    notes: "Default mode when no --transport flag specified"
+  - type: "sse"
+    description: "Server-Sent Events transport for network deployments"
+    port: 9001
+    protocol: "SSE"
+    path: "/sse"
+    notes: |
+      - Enable via --transport sse --host 0.0.0.0 --port 9001
+      - Configurable host and port
+      - Suitable for web-based integrations
+  - type: "http"
+    description: "Streamable HTTP transport for network deployments"
+    port: 9001
+    protocol: "HTTP/1.1"
+    path: "/mcp"
+    notes: |
+      - Enable via --transport http --host 0.0.0.0 --port 9001 --path /mcp
+      - Configurable host, port, and path
+      - **RECOMMENDED for OpenShift deployment**
+
+# Deployment characteristics
+deploymentMode: "remote"  # Can be deployed remotely via HTTP/SSE transport
+deploymentSuitability: "openshift-compatible"
+deploymentNotes: |
+  SUITABLE for OpenShift/Kubernetes remote deployment
+
+  Supported deployment methods:
+  - OpenShift/Kubernetes with HTTP transport (RECOMMENDED)
+  - OpenShift/Kubernetes with SSE transport
+  - Local execution via stdio (development/testing)
+
+  Transport Configuration:
+  - Set --transport http --host 0.0.0.0 --port 9001 --path /mcp in container args
+  - Expose port 9001 via Kubernetes Service
+  - Configure MariaDB connection via environment variables from Secrets and ConfigMaps
+
+  Note on Image Size:
+  - Container image is very large (~8GB+ compressed) due to bundled Hugging Face model layers
+  - First pull will take significant time
+  - Consider using imagePullPolicy: IfNotPresent to avoid repeated pulls
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "MariaDB (Strategic Red Hat Partner)"
+  secureEndpoint: true  # HTTP/SSE network endpoints
+  sast: null  # Unknown if SAST scanning performed
+  signedImage: false  # Image digest available but not signed
+  readOnlyTools: false  # execute_sql in read-only mode by default, but create_database is read_write
+  requiresCredentials: true
+  credentialTypes:
+    - "MariaDB Username (DB_USER)"
+    - "MariaDB Password (DB_PASSWORD)"
+    - "OpenAI API Key (optional, for embeddings)"
+    - "Gemini API Key (optional, for embeddings)"
+  privilegedAccess: false
+
+# Tools exposed by MCP server
+toolCount: 11
+tools:
+  - name: "list_databases"
+    description: "Enumerate all accessible databases on the MariaDB server"
+    accessType: "read_only"
+    parameters: []
+    securityNotes: "Read-only metadata query."
+
+  - name: "list_tables"
+    description: "Show all tables in a specified database"
+    accessType: "read_only"
+    parameters:
+      - name: "database"
+        type: "string"
+        required: true
+        description: "Database name to list tables from"
+    securityNotes: "Read-only metadata query."
+
+  - name: "get_table_schema"
+    description: "Retrieve column definitions, types, and keys for a table"
+    accessType: "read_only"
+    parameters:
+      - name: "table"
+        type: "string"
+        required: true
+        description: "Table name to get schema for"
+    securityNotes: "Read-only metadata query."
+
+  - name: "get_table_schema_with_relations"
+    description: "Retrieve table schema including foreign key relationships"
+    accessType: "read_only"
+    parameters:
+      - name: "table"
+        type: "string"
+        required: true
+        description: "Table name to get schema with relations for"
+    securityNotes: "Read-only metadata query."
+
+  - name: "execute_sql"
+    description: "Run SQL queries. In read-only mode (default), only SELECT, SHOW, and DESCRIBE are allowed."
+    accessType: "read_write"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "SQL query to execute"
+    securityNotes: "Controlled by MCP_READ_ONLY env var. Default is read-only (true)."
+
+  - name: "create_database"
+    description: "Create a new database on the MariaDB server"
+    accessType: "read_write"
+    parameters:
+      - name: "name"
+        type: "string"
+        required: true
+        description: "Name of the database to create"
+    securityNotes: "Write operation. Requires appropriate MariaDB privileges."
+
+  - name: "create_vector_store"
+    description: "Initialize embedding storage with configurable distance functions. Requires embedding provider configuration."
+    accessType: "read_write"
+    parameters:
+      - name: "name"
+        type: "string"
+        required: true
+        description: "Name for the vector store"
+    securityNotes: "Write operation. Only available when EMBEDDING_PROVIDER is configured."
+
+  - name: "delete_vector_store"
+    description: "Remove a vector store table"
+    accessType: "read_write"
+    parameters:
+      - name: "name"
+        type: "string"
+        required: true
+        description: "Name of the vector store to delete"
+    securityNotes: "Destructive write operation."
+
+  - name: "list_vector_stores"
+    description: "Display all available vector stores"
+    accessType: "read_only"
+    parameters: []
+    securityNotes: "Read-only query. Only available when EMBEDDING_PROVIDER is configured."
+
+  - name: "insert_docs_vector_store"
+    description: "Batch insert documents with optional metadata into a vector store"
+    accessType: "read_write"
+    parameters:
+      - name: "store_name"
+        type: "string"
+        required: true
+        description: "Target vector store name"
+      - name: "documents"
+        type: "array"
+        required: true
+        description: "Documents to insert with optional metadata"
+    securityNotes: "Write operation. Only available when EMBEDDING_PROVIDER is configured."
+
+  - name: "search_vector_store"
+    description: "Perform semantic similarity search across vector store documents"
+    accessType: "read_only"
+    parameters:
+      - name: "store_name"
+        type: "string"
+        required: true
+        description: "Vector store to search"
+      - name: "query"
+        type: "string"
+        required: true
+        description: "Search query text"
+    securityNotes: "Read-only search. Only available when EMBEDDING_PROVIDER is configured."
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: 9001  # HTTP/SSE transport port
+  defaultArgs:
+    - "--transport"
+    - "http"
+    - "--host"
+    - "0.0.0.0"
+    - "--port"
+    - "9001"
+    - "--path"
+    - "/mcp"
+
+  requiredEnvironmentVariables:
+    - name: "DB_HOST"
+      description: "MariaDB server hostname"
+      type: "config"
+      required: true
+      example: "mariadb.example.com"
+    - name: "DB_USER"
+      description: "MariaDB username"
+      type: "secret"
+      required: true
+    - name: "DB_PASSWORD"
+      description: "MariaDB password"
+      type: "secret"
+      required: true
+
+  optionalEnvironmentVariables:
+    - name: "DB_PORT"
+      description: "MariaDB server port"
+      type: "config"
+      required: false
+      default: "3306"
+    - name: "DB_NAME"
+      description: "Default database name"
+      type: "config"
+      required: false
+    - name: "DB_CHARSET"
+      description: "Character encoding for database connection"
+      type: "config"
+      required: false
+    - name: "DB_SSL"
+      description: "Enable SSL/TLS for database connection"
+      type: "config"
+      required: false
+      default: "false"
+    - name: "DB_SSL_CA"
+      description: "Path to SSL CA certificate"
+      type: "config"
+      required: false
+    - name: "DB_SSL_CERT"
+      description: "Path to SSL client certificate"
+      type: "config"
+      required: false
+    - name: "DB_SSL_KEY"
+      description: "Path to SSL client key"
+      type: "secret"
+      required: false
+    - name: "DB_SSL_VERIFY_CERT"
+      description: "Verify server SSL certificate"
+      type: "config"
+      required: false
+    - name: "DB_SSL_VERIFY_IDENTITY"
+      description: "Verify server identity against certificate"
+      type: "config"
+      required: false
+    - name: "MCP_READ_ONLY"
+      description: "Enforce read-only mode for SQL queries"
+      type: "config"
+      required: false
+      default: "true"
+    - name: "MCP_MAX_POOL_SIZE"
+      description: "Maximum database connection pool size"
+      type: "config"
+      required: false
+      default: "10"
+    - name: "EMBEDDING_PROVIDER"
+      description: "Embedding provider for vector operations (openai, gemini, huggingface)"
+      type: "config"
+      required: false
+    - name: "OPENAI_API_KEY"
+      description: "OpenAI API key for embeddings"
+      type: "secret"
+      required: false
+    - name: "GEMINI_API_KEY"
+      description: "Google Gemini API key for embeddings"
+      type: "secret"
+      required: false
+    - name: "HF_MODEL"
+      description: "Hugging Face model identifier for embeddings"
+      type: "config"
+      required: false
+    - name: "ALLOWED_ORIGINS"
+      description: "CORS allowed origins"
+      type: "config"
+      required: false
+    - name: "ALLOWED_HOSTS"
+      description: "Allowed hosts for connections"
+      type: "config"
+      required: false
+      default: "localhost,127.0.0.1"
+      notes: "Must include service name or 0.0.0.0 for OpenShift deployment"
+
+  recommendedResources:
+    minimal:
+      cpu: "250m"
+      memory: "512Mi"
+    recommended:
+      cpu: "500m"
+      memory: "1Gi"
+    high:
+      cpu: "1000m"
+      memory: "2Gi"
+    notes: "Memory requirements increase significantly if using Hugging Face embeddings locally. Adjust based on embedding model size."
+
+  healthEndpoints:
+    liveness: null
+    readiness: null
+    startup: null
+    notes: "Use TCP socket probe on port 9001 for liveness/readiness checks"
+
+  capabilities:
+    network: true
+    filesystem: false
+    gpu: false
+    privileges: []
+
+# Network endpoints
+endpoints:
+  - name: "mcp-http"
+    port: 9001
+    protocol: "HTTP"
+    path: "/mcp"
+    description: "MCP Streamable HTTP server endpoint"
+    transportType: "http"
+  - name: "mcp-sse"
+    port: 9001
+    protocol: "HTTP"
+    path: "/sse"
+    description: "MCP SSE server endpoint"
+    transportType: "sse"
+
+# External dependencies
+externalDependencies:
+  - name: "MariaDB"
+    type: "database"
+    required: true
+    description: "MariaDB database server instance"
+    connectionMethod: "TCP"
+    authenticationRequired: true
+    defaultPort: 3306
+  - name: "OpenAI API"
+    type: "api"
+    required: false
+    description: "OpenAI API for embedding generation (optional)"
+    connectionMethod: "HTTPS"
+    authenticationRequired: true
+  - name: "Google Gemini API"
+    type: "api"
+    required: false
+    description: "Google Gemini API for embedding generation (optional)"
+    connectionMethod: "HTTPS"
+    authenticationRequired: true
+
+# Tags and categorization
+tags:
+  - "mariadb"
+  - "mysql"
+  - "database"
+  - "sql"
+  - "vector-search"
+  - "embeddings"
+  - "semantic-search"
+  - "arch:amd64"
+  - "transport:http"
+  - "transport:sse"
+  - "transport:stdio"
+  - "http-supported"
+  - "sse-supported"
+  - "openshift-ready"
+  - "requires-mariadb"
+  - "provider:mariadb"
+  - "redhat-ubi-base"
+  - "python-311"
+  - "mit-license"
+
+# Status and support
+status: "ready-for-deployment"
+statusReason: "HTTP/SSE transport supported - suitable for OpenShift deployment"
+supportTier: "partner"  # MariaDB is strategic Red Hat partner
+upstreamSupport: "https://github.com/mariadb/mcp/issues"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "unknown"
+  compatibleGatewayVersions: []
+
+# Additional metadata
+customMetadata:
+  transportModes: ["stdio", "sse", "http"]
+  defaultTransport: "stdio"
+  recommendedTransport: "http"
+  baseImageProvider: "Red Hat"
+  baseImageType: "UBI 9"
+  pythonVersion: "3.11"
+  openShiftCompatible: true
+  kubernetesCompatible: true
+  requiresExternalService: true
+  externalServiceType: "MariaDB"
+  dataAccessPattern: "read-write"
+  queryLanguage: "SQL"
+  vectorSearchSupport: true
+  supportedEmbeddingProviders: ["openai", "gemini", "huggingface"]
+  imageSizeWarning: "Large image (~8GB+ compressed) due to bundled Hugging Face model layers"
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-container-inspection"
+  transportValidationEvidence: "official-documentation-explicit-http-sse-support"
+  decisionRationale: "http-and-sse-confirmed-via-documentation-with-configurable-host-port"
+  localTestingStatus: "skipped-architecture-mismatch"
+  localTestingNote: "Could not test locally due to amd64 image on arm64 Mac."
+
+# Deployment readiness
+deploymentReadiness:
+  manifestsRequired: true
+  manifestsStatus: "created"
+  nextSteps:
+    - "Deploy to OpenShift cluster for validation"
+    - "Test MariaDB connectivity"
+    - "Validate vector search tools if embedding provider configured"
+  estimatedComplexity: "medium"
+  blockers: []
+
+---
+# Deployment Status: Ready for OpenShift deployment (HTTP transport)
+# Last Updated: 2026-02-18

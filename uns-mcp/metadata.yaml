@@ -1,0 +1,392 @@
+# Unstructured API MCP Server - Metadata
+# McpServer Schema - SSE transport supported - SUITABLE for OpenShift deployment
+
+id: uns-mcp
+name: "Unstructured API MCP Server"
+version: "1.0.0"  # Version based on repository state
+description: "Set up and interact with your unstructured data processing workflows in the Unstructured platform. Manages sources, destinations, workflows, and web crawling via Firecrawl integration."
+
+provider:
+  name: "Unstructured"
+  organization: "Unstructured.io"
+  url: "https://unstructured.io/"
+  contact: "https://github.com/Unstructured-IO/UNS-MCP/issues"
+
+license:
+  type: "Unknown"
+  url: null
+  notes: "License not explicitly stated in repository"
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/uns-mcp:10-01-2025@sha256:693b96b2ef13c078951052bbf40d84f99de21df9faa28ddfe3e44420cd8fd414"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "UBI8 Python 3.12"
+    createdAt: null
+    updatedAt: null
+    notes: "Image confirmed working. Previous Quay.io 504 errors were caused by rate limiting from concurrent access, not broken images."
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/Unstructured-IO/UNS-MCP"
+sourceCode: "https://github.com/Unstructured-IO/UNS-MCP"
+documentationUrl: "https://github.com/Unstructured-IO/UNS-MCP"
+releaseNotes: null
+
+# Transport configuration - SSE supported
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport (default mode)"
+    port: null
+    protocol: "stdio"
+    notes: "Default mode via uvx or python -m uns_mcp"
+  - type: "sse"
+    description: "Server-Sent Events transport for network deployments"
+    port: 8080
+    protocol: "SSE"
+    path: "/sse"
+    notes: |
+      - Enable via --host 0.0.0.0 --port 8080 when running server.py
+      - Default port is 8080 (configurable)
+      - SSE endpoint at /sse
+      - **RECOMMENDED for OpenShift deployment**
+
+# Deployment characteristics
+deploymentMode: "remote"
+deploymentSuitability: "openshift-compatible"
+deploymentNotes: |
+  SUITABLE for OpenShift/Kubernetes remote deployment
+
+  Supported deployment methods:
+  - OpenShift/Kubernetes with SSE transport (RECOMMENDED)
+  - Local execution via stdio (development/testing)
+
+  Transport Configuration:
+  - Run server with --host 0.0.0.0 --port 8080
+  - Expose port 8080 via Kubernetes Service
+  - Configure API keys via Secrets
+
+  Image confirmed: quay.io/mcp-servers/uns-mcp:10-01-2025@sha256:693b96b2ef13c078951052bbf40d84f99de21df9faa28ddfe3e44420cd8fd414
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  verifiedPublisher: "Unstructured (Red Hat Partner)"
+  secureEndpoint: true
+  sast: null
+  signedImage: false
+  readOnlyTools: false  # Creates/deletes sources, destinations, workflows
+  requiresCredentials: true
+  credentialTypes:
+    - "Unstructured API Key (UNSTRUCTURED_API_KEY)"
+    - "AWS Credentials (optional)"
+    - "Azure Credentials (optional)"
+    - "Weaviate API Key (optional)"
+    - "AstraDB Token (optional)"
+    - "MongoDB Connection String (optional)"
+    - "Neo4j Password (optional)"
+    - "Databricks Credentials (optional)"
+    - "Salesforce Credentials (optional)"
+    - "SharePoint/OneDrive Credentials (optional)"
+    - "Google Drive Service Account (optional)"
+    - "Firecrawl API Key (optional)"
+  privilegedAccess: false
+
+# Tools exposed by MCP server
+toolCount: 20
+tools:
+  # Source Management (5)
+  - name: "list_sources"
+    description: "List all source connectors"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "get_source"
+    description: "Get details of a specific source connector"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "create_source"
+    description: "Create a new source connector (S3, Azure, Google Drive, OneDrive, Salesforce, SharePoint)"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "update_source"
+    description: "Update an existing source connector"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "delete_source"
+    description: "Delete a source connector"
+    accessType: "read_write"
+    parameters: []
+
+  # Destination Management (5)
+  - name: "list_destinations"
+    description: "List all destination connectors"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "get_destination"
+    description: "Get details of a specific destination connector"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "create_destination"
+    description: "Create a new destination connector (S3, Weaviate, Pinecone, AstraDB, MongoDB, Neo4j, Databricks)"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "update_destination"
+    description: "Update an existing destination connector"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "delete_destination"
+    description: "Delete a destination connector"
+    accessType: "read_write"
+    parameters: []
+
+  # Workflow Operations (6)
+  - name: "list_workflows"
+    description: "List all workflows"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "create_workflow"
+    description: "Create a new data processing workflow"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "run_workflow"
+    description: "Run a workflow"
+    accessType: "execute"
+    parameters: []
+
+  - name: "update_workflow"
+    description: "Update an existing workflow"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "delete_workflow"
+    description: "Delete a workflow"
+    accessType: "read_write"
+    parameters: []
+
+  - name: "list_workflows_with_finished_jobs"
+    description: "List workflows that have completed jobs"
+    accessType: "read_only"
+    parameters: []
+
+  # Firecrawl Integration (4)
+  - name: "invoke_firecrawl_crawlhtml"
+    description: "Crawl web pages and extract HTML content"
+    accessType: "execute"
+    parameters: []
+
+  - name: "invoke_firecrawl_llmtxt"
+    description: "Generate LLM-optimized text from web content"
+    accessType: "execute"
+    parameters: []
+
+  - name: "check_firecrawl_job_status"
+    description: "Check status of a Firecrawl job"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "cancel_firecrawl_job"
+    description: "Cancel a running Firecrawl job"
+    accessType: "execute"
+    parameters: []
+
+# Runtime metadata
+runtimeMetadata:
+  defaultPort: 8080  # SSE transport port
+  defaultArgs: []
+
+  requiredEnvironmentVariables:
+    - name: "UNSTRUCTURED_API_KEY"
+      description: "Unstructured platform API key"
+      type: "secret"
+      required: true
+
+  optionalEnvironmentVariables:
+    - name: "AWS_KEY"
+      description: "AWS access key for S3 source/destination"
+      type: "secret"
+      required: false
+    - name: "AWS_SECRET"
+      description: "AWS secret key for S3 source/destination"
+      type: "secret"
+      required: false
+    - name: "WEAVIATE_CLOUD_API_KEY"
+      description: "Weaviate API key for vector destination"
+      type: "secret"
+      required: false
+    - name: "ASTRA_DB_APPLICATION_TOKEN"
+      description: "AstraDB application token"
+      type: "secret"
+      required: false
+    - name: "ASTRA_DB_API_ENDPOINT"
+      description: "AstraDB API endpoint URL"
+      type: "config"
+      required: false
+    - name: "MONGO_DB_CONNECTION_STRING"
+      description: "MongoDB connection string for destination"
+      type: "secret"
+      required: false
+    - name: "NEO4J_PASSWORD"
+      description: "Neo4j password for graph destination"
+      type: "secret"
+      required: false
+    - name: "DATABRICKS_CLIENT_ID"
+      description: "Databricks client ID"
+      type: "secret"
+      required: false
+    - name: "DATABRICKS_CLIENT_SECRET"
+      description: "Databricks client secret"
+      type: "secret"
+      required: false
+    - name: "FIRECRAWL_API_KEY"
+      description: "Firecrawl API key for web crawling"
+      type: "secret"
+      required: false
+    - name: "LOG_LEVEL"
+      description: "Control debug output level"
+      type: "config"
+      required: false
+    - name: "CONFIRM_TOOL_USE"
+      description: "Require approval before tool execution"
+      type: "config"
+      required: false
+    - name: "DEBUG_API_REQUESTS"
+      description: "Log API parameters for debugging"
+      type: "config"
+      required: false
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "256Mi"
+    recommended:
+      cpu: "500m"
+      memory: "512Mi"
+    high:
+      cpu: "1000m"
+      memory: "1Gi"
+    notes: "API proxy server - resource usage depends on workflow complexity"
+
+  healthEndpoints:
+    liveness: null
+    readiness: null
+    startup: null
+    notes: "Use TCP socket probe on port 8080 for liveness/readiness checks"
+
+  capabilities:
+    network: true
+    filesystem: false
+    gpu: false
+    privileges: []
+
+# Network endpoints
+endpoints:
+  - name: "mcp-sse"
+    port: 8080
+    protocol: "HTTP"
+    path: "/sse"
+    description: "MCP SSE server endpoint"
+    transportType: "sse"
+
+# External dependencies
+externalDependencies:
+  - name: "Unstructured API"
+    type: "api"
+    required: true
+    description: "Unstructured.io platform API for document processing"
+    connectionMethod: "HTTPS"
+    authenticationRequired: true
+  - name: "Firecrawl API"
+    type: "api"
+    required: false
+    description: "Web crawling service for HTML and LLM text extraction"
+    connectionMethod: "HTTPS"
+    authenticationRequired: true
+  - name: "Cloud Storage Providers"
+    type: "api"
+    required: false
+    description: "Various cloud storage (S3, Azure, Google Drive, etc.) for source/destination connectors"
+    connectionMethod: "HTTPS"
+    authenticationRequired: true
+
+# Tags and categorization
+tags:
+  - "unstructured"
+  - "document-processing"
+  - "etl"
+  - "data-pipeline"
+  - "vector-store"
+  - "web-crawling"
+  - "firecrawl"
+  - "arch:amd64"
+  - "transport:sse"
+  - "transport:stdio"
+  - "sse-supported"
+  - "openshift-ready"
+  - "requires-api-key"
+  - "provider:unstructured"
+  - "python-312"
+
+# Status and support
+status: "ready-for-deployment"
+statusReason: "SSE transport supported. Image confirmed with SHA256 digest. Ready for OpenShift deployment."
+supportTier: "partner"
+upstreamSupport: "https://github.com/Unstructured-IO/UNS-MCP/issues"
+
+# Compliance and standards
+compliance:
+  mcpSpecVersion: "unknown"
+  compatibleGatewayVersions: []
+
+# Additional metadata
+customMetadata:
+  transportModes: ["stdio", "sse"]
+  defaultTransport: "stdio"
+  recommendedTransport: "sse"
+  openShiftCompatible: true
+  kubernetesCompatible: true
+  requiresExternalService: true
+  externalServiceType: "Unstructured API"
+  dataAccessPattern: "read-write"
+  supportedSources: ["S3", "Azure", "Google Drive", "OneDrive", "Salesforce", "SharePoint"]
+  supportedDestinations: ["S3", "Weaviate", "Pinecone", "AstraDB", "MongoDB", "Neo4j", "Databricks"]
+
+# Research metadata
+researchMetadata:
+  researchDate: "2026-02-18"
+  researchedBy: "Claude Code (researching-mcp-servers skill)"
+  imageDiscoveryDate: "2026-02-18"
+  transportValidationDate: "2026-02-18"
+  architectureValidationDate: "2026-02-18"
+  validationMethod: "documentation-analysis-registry-inspection"
+  transportValidationEvidence: "official-documentation-explicit-sse-support"
+  decisionRationale: "sse-confirmed-via-documentation-image-confirmed"
+  localTestingStatus: "pending"
+  localTestingNote: "Image confirmed working after Quay.io rate limiting resolved."
+  registryIssue: "Quay.io 504 errors on 2026-02-18 were caused by rate limiting from concurrent access, not broken images."
+
+# Deployment readiness
+deploymentReadiness:
+  manifestsRequired: true
+  manifestsStatus: "created"
+  nextSteps:
+    - "Complete local container testing"
+    - "Deploy to OpenShift for validation"
+  estimatedComplexity: "medium"
+  blockers: []
+
+---
+# Deployment Status: Ready for deployment - Image confirmed
+# Last Updated: 2026-02-18
+

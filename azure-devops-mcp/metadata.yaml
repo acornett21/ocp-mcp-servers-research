@@ -1,0 +1,273 @@
+# Azure DevOps MCP Server - Metadata
+# McpServer Schema - stdio-only transport - NOT SUITABLE for OpenShift deployment
+
+id: azure-devops-mcp
+name: "Azure DevOps MCP Server"
+version: "1.0.0"  # Based on image build date 2025-10-01
+description: "MCP server providing AI assistants with secure access to Azure DevOps data including work items, pull requests, builds, test plans, and documentation."
+
+provider:
+  name: "Microsoft"
+  organization: "Microsoft Corporation"
+  url: "https://azure.microsoft.com/en-us/products/devops/"
+  contact: "https://github.com/microsoft/azure-devops-mcp/issues"
+
+license:
+  type: "MIT"
+  url: "https://github.com/microsoft/azure-devops-mcp/blob/main/LICENSE"
+
+# Container artifacts
+artifacts:
+  - uri: "quay.io/mcp-servers/azure-devops-mcp:10-01-2025@sha256:1a3adf443310802ddca529719c75002208ad23b0050bfc3f0cfe86dd33e9e94c"
+    platform: "container"
+    architectures:
+      - "linux/amd64"
+    multiArchSupport: false
+    baseImage: "registry.redhat.io/ubi9/nodejs-22-minimal"
+    createdAt: "2025-10-01T15:23:14Z"
+    updatedAt: "2025-10-01T15:23:14Z"
+
+# Discovery and documentation
+repositoryUrl: "https://github.com/microsoft/azure-devops-mcp"
+sourceCode: "https://github.com/microsoft/azure-devops-mcp"
+documentationUrl: "https://learn.microsoft.com/en-us/azure/devops/mcp-server/mcp-server-overview"
+releaseNotes: null
+
+# Transport configuration - stdio ONLY
+transports:
+  - type: "stdio"
+    description: "Standard input/output transport using npx @azure-devops/mcp (LOCAL EXECUTION ONLY - not suitable for remote OpenShift deployment)"
+    port: null
+    protocol: "stdio"
+    notes: "Only transport mode supported. Designed for local desktop IDE integration."
+
+deploymentMode: local
+
+# Security indicators
+securityIndicators:
+  verifiedSource: true
+  secureEndpoint: false
+  sast: false
+  readOnlyTools: false
+
+tags:
+  - devops
+  - azure
+  - microsoft
+  - work-items
+  - pull-requests
+  - pipelines
+  - testing
+  - arch:amd64
+
+# Tool count - approximate, tools are organized by domain groups
+toolCount: 30
+
+# Tools - organized by domain groups
+tools:
+  # Core domain
+  - name: list_organizations
+    description: "List Azure DevOps organizations"
+    accessType: read_only
+    parameters: []
+
+  - name: list_projects
+    description: "List projects in an organization"
+    accessType: read_only
+    parameters:
+      - name: organization
+        type: string
+        required: true
+        description: "Azure DevOps organization name"
+
+  - name: list_teams
+    description: "List teams in a project"
+    accessType: read_only
+    parameters:
+      - name: organization
+        type: string
+        required: true
+        description: "Azure DevOps organization name"
+      - name: project
+        type: string
+        required: true
+        description: "Project name"
+
+  # Work Items domain
+  - name: get_work_item
+    description: "Get details of a specific work item"
+    accessType: read_only
+    parameters:
+      - name: workItemId
+        type: integer
+        required: true
+        description: "Work item ID"
+
+  - name: create_work_item
+    description: "Create a new work item"
+    accessType: read_write
+    parameters:
+      - name: type
+        type: string
+        required: true
+        description: "Work item type (Bug, Task, User Story, etc.)"
+      - name: title
+        type: string
+        required: true
+        description: "Work item title"
+
+  - name: update_work_item
+    description: "Update an existing work item"
+    accessType: read_write
+    parameters:
+      - name: workItemId
+        type: integer
+        required: true
+        description: "Work item ID"
+
+  - name: run_wiql_query
+    description: "Execute a WIQL query to search work items"
+    accessType: read_only
+    parameters:
+      - name: query
+        type: string
+        required: true
+        description: "WIQL query string"
+
+  # Pull Requests domain
+  - name: list_pull_requests
+    description: "List pull requests for a repository"
+    accessType: read_only
+    parameters:
+      - name: repository
+        type: string
+        required: true
+        description: "Repository name"
+
+  - name: get_pull_request
+    description: "Get details of a specific pull request"
+    accessType: read_only
+    parameters:
+      - name: pullRequestId
+        type: integer
+        required: true
+        description: "Pull request ID"
+
+  # Repositories domain
+  - name: list_repositories
+    description: "List repositories in a project"
+    accessType: read_only
+    parameters:
+      - name: project
+        type: string
+        required: true
+        description: "Project name"
+
+  # Pipelines domain
+  - name: list_pipelines
+    description: "List pipelines in a project"
+    accessType: read_only
+    parameters:
+      - name: project
+        type: string
+        required: true
+        description: "Project name"
+
+  - name: get_build
+    description: "Get details of a specific build"
+    accessType: read_only
+    parameters:
+      - name: buildId
+        type: integer
+        required: true
+        description: "Build ID"
+
+  # Search domain
+  - name: search_code
+    description: "Search code across repositories"
+    accessType: read_only
+    parameters:
+      - name: query
+        type: string
+        required: true
+        description: "Search query"
+
+  # Test Plans domain
+  - name: list_test_plans
+    description: "List test plans in a project"
+    accessType: read_only
+    parameters:
+      - name: project
+        type: string
+        required: true
+        description: "Project name"
+
+  # Wiki domain
+  - name: get_wiki_page
+    description: "Get wiki page content"
+    accessType: read_only
+    parameters:
+      - name: pagePath
+        type: string
+        required: true
+        description: "Wiki page path"
+
+  # Advanced Security domain
+  - name: list_alerts
+    description: "List security alerts"
+    accessType: read_only
+    parameters:
+      - name: project
+        type: string
+        required: true
+        description: "Project name"
+
+# Runtime metadata
+runtimeMetadata:
+  language: nodejs
+  languageVersion: "22"
+  defaultPort: null
+  defaultArgs:
+    - "npx"
+    - "-y"
+    - "@azure-devops/mcp"
+  requiredEnvironmentVariables:
+    - name: AZURE_DEVOPS_ORG
+      description: "Azure DevOps organization name"
+      source: configmap
+  optionalEnvironmentVariables:
+    - name: AZURE_DEVOPS_PAT
+      description: "Personal Access Token for authentication"
+      source: secret
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "128Mi"
+    recommended:
+      cpu: "250m"
+      memory: "256Mi"
+    high:
+      cpu: "500m"
+      memory: "512Mi"
+  healthEndpoints:
+    liveness: null
+    readiness: null
+  capabilities:
+    network: required
+    filesystem: read-only
+    gpu: false
+
+endpoints: []
+
+notes:
+  - Container image built on Red Hat UBI9 Node.js 22 minimal base image
+  - "**DEPLOYMENT LIMITATION**: Only supports stdio transport (local execution only)"
+  - "**NOT SUITABLE** for OpenShift remote deployment - no HTTP/SSE transport support"
+  - Designed for local desktop IDE integration (VS Code, Cursor, Claude Desktop, etc.)
+  - Uses domain-grouped tools (core, work, work-items, search, test-plans, repositories, wiki, pipelines, advanced-security)
+  - Domain filtering via -d flag to load specific tool categories
+  - Free to use (Azure DevOps pricing applies to data access)
+  - Local execution ensures data never leaves the user network
+  - Image created 2025-10-01
+  - npm package: @azure-devops/mcp
+  - "RECOMMENDATION: Use local execution via npx OR request upstream HTTP/SSE support"
