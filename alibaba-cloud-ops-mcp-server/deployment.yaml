@@ -49,6 +49,13 @@ spec:
       - name: mcp-server
         image: quay.io/mcp-servers/alibaba-cloud-ops-mcp-server:09-30-2025@sha256:a4c21de6961e78d378a01ac3b89d7355b39c024edbbefac5b4b4a9d1961e5b44
         imagePullPolicy: IfNotPresent
+        args:
+        - "--transport"
+        - "sse"
+        - "--host"
+        - "0.0.0.0"
+        - "--port"
+        - "8080"
 
         env:
         # Required: Alibaba Cloud Credentials
@@ -76,9 +83,6 @@ spec:
         ports:
         - name: http
           containerPort: 8080
-          protocol: TCP
-        - name: alt-http
-          containerPort: 8000
           protocol: TCP
 
         resources:

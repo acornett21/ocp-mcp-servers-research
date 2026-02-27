@@ -144,6 +144,13 @@ spec:
       containers:
       - name: mcp-server
         image: quay.io/mcp-servers/alibaba-cloud-ops-mcp-server:09-30-2025@sha256:a4c21de6961e78d378a01ac3b89d7355b39c024edbbefac5b4b4a9d1961e5b44
+        args:
+        - "--transport"
+        - "sse"
+        - "--host"
+        - "0.0.0.0"
+        - "--port"
+        - "8080"
         env:
         - name: ALIBABA_CLOUD_ACCESS_KEY_ID
           valueFrom:
@@ -250,6 +257,18 @@ oc get svc -n mcp-servers
 **Optional**:
 - `ALIBABA_CLOUD_REGION`: Default region for operations (default: cn-hangzhou)
 
+### Transport Modes
+
+The server supports three transport modes via the `--transport` CLI flag:
+
+| Transport | Flag | Use Case |
+|-----------|------|----------|
+| stdio | `--transport stdio` | Local IDE use (default) |
+| SSE | `--transport sse` | OpenShift/remote deployment (recommended) |
+| streamable-http | `--transport streamable-http` | Modern MCP clients |
+
+For OpenShift, use SSE or streamable-http with `--host 0.0.0.0` and `--port 8080`.
+
 ### Resource Requirements
 
 **Minimal**:
@@ -347,6 +366,7 @@ Container logs include:
 2. **No health endpoints**: Uses TCP socket probes instead of HTTP /health
 3. **No latest tag**: Must use date-based tags or SHA digests
 4. **Local operations**: LOCAL_RunShellScript requires careful security consideration
+5. **Transport default**: Defaults to stdio - must explicitly set `--transport sse` for OpenShift
 
 ---
 
@@ -365,5 +385,5 @@ Apache-2.0 License - See [LICENSE](https://github.com/aliyun/alibaba-cloud-ops-m
 
 ---
 
-**Last Updated**: 2026-02-18
-**Document Version**: 1.0
+**Last Updated**: 2026-02-27
+**Document Version**: 2.0

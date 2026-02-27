@@ -425,7 +425,7 @@ Create a tracking spreadsheet or markdown table to monitor progress:
 
 | Server Name | Research Phase | Local Testing | OpenShift Deployment | Status | Architectures | Notes |
 |-------------|----------------|---------------|----------------------|--------|---------------|-------|
-| Alibaba Cloud OPS | Complete | N/A | Failed | Blocked | amd64 | stdio-only transport - not suitable for remote deployment |
+| Alibaba Cloud OPS | Complete | N/A | Tested | Validated | amd64 | SSE/streamable-http supported via --transport flag. 38 tools. Port 8080. Deployment validated on OpenShift (pod Running 1/1, SSE endpoint 200 OK). |
 | AWS API | Complete | N/A | Failed | Deferred | amd64 | stdio-only transport - not suitable for remote deployment. HTTP support planned but not yet available. |
 | Cloudera Iceberg | Complete | Pending | Tested | Validated | amd64 | HTTP/SSE supported. Manifests validated on OpenShift. Ready for production with Impala. Fixed: cache volume, startup probe. |
 | Confluent Kafka | Complete | Pending | Pending | Validated | amd64 | HTTP/SSE supported. 46 tools. Manifests created. Requires Confluent Cloud. API key auth for HTTP/SSE. UBI9/Node.js 20 base. |

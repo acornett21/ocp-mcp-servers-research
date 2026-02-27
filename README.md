@@ -17,7 +17,7 @@ This repository evaluates each MCP server in the Red Hat catalog for OpenShift d
 
 | Server | Provider | Transport | Tools | OCP Deploy | Arch | Status | Notes | Docs |
 |--------|----------|-----------|------:|:----------:|------|--------|-------|:----:|
-| [Alibaba Cloud OPS](alibaba-cloud-ops-mcp-server/) | Alibaba | stdio | - | No | amd64 | Deferred | stdio-only, not deployable | [README](alibaba-cloud-ops-mcp-server/README.md) |
+| [Alibaba Cloud OPS](alibaba-cloud-ops-mcp-server/) | Alibaba | SSE/HTTP | 38 | Yes | amd64 | Validated | `--transport sse`; tested on OpenShift | [Deploy](alibaba-cloud-ops-mcp-server/DEPLOYMENT.md) |
 | [AWS API](aws-api-mcp-server/) | AWS | stdio | - | No | amd64 | Deferred | stdio-only, HTTP planned | [README](aws-api-mcp-server/README.md) |
 | [Cloudera Iceberg](iceberg-mcp-server/) | Cloudera | HTTP/SSE | 8 | Yes | amd64 | Validated | Tested on OpenShift | [Deploy](iceberg-mcp-server/DEPLOYMENT.md) |
 | [Confluent Kafka](mcp-confluent/) | Confluent | SSE | 46 | Yes | amd64 | Validated | Requires Confluent Cloud; dual-transport bug (SSE-only workaround) | [Deploy](mcp-confluent/DEPLOYMENT.md) |

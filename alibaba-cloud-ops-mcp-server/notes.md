@@ -292,52 +292,64 @@ Based on Python runtime and Alibaba Cloud SDK overhead:
 
 ---
 
-## OpenShift Deployment Test Results (2026-02-18)
+## OpenShift Deployment Test Results
 
-### ❌ CRITICAL FINDING: Transport Mode Incompatibility
+### Initial Test (2026-02-18) - Failed (Incorrect Assessment)
 
-**Issue**: The Alibaba Cloud OPS MCP Server **only supports stdio transport**, NOT HTTP or SSE transport.
+**Issue**: Initial deployment used default stdio transport, causing CrashLoopBackOff.
 
-**Evidence**:
+**Root Cause of Failure**: The `--transport` CLI option was not discovered during initial research. Without explicit `--transport sse` argument, the server defaults to stdio mode which cannot work as a network service.
+
+**Evidence from failed test**:
 ```
 [02/18/26 17:50:38] INFO     Starting MCP server                  server.py:1159
                              'alibaba-cloud-ops-mcp-server' with
                              transport 'stdio'
 ```
 
-**Impact**:
-- ❌ **Cannot be deployed as a remote network service** in OpenShift
-- ❌ Ports 8080/8000 are exposed by base image but **not used by MCP server**
-- ❌ No HTTP server listening - TCP probes fail
-- ❌ Container crashes in stdio mode (expects command-line input, not network requests)
+### Re-Test (2026-02-27) - SUCCESS
 
-**Root Cause**:
-- Server designed for local execution via `uvx` command
-- Intended for desktop IDE integrations (Cursor, Cline, etc.)
-- No documented HTTP/SSE transport mode configuration options
+**Finding**: The container **does support** `--transport` option with `stdio`, `sse`, and `streamable-http` choices. This was confirmed by:
 
-**Deployment Test Timeline**:
-1. ✅ Created namespace `mcp-servers`
-2. ✅ Created Secret with placeholder credentials
-3. ✅ Applied ConfigMap
-4. ✅ Applied Deployment manifest
-5. ✅ Applied Service manifest
-6. ✅ Applied NetworkPolicy manifest
-7. ❌ Pod started but crashed in CrashLoopBackOff
-8. 🔍 Investigation revealed stdio-only transport mode
+1. **CLI help output** from the container:
+```
+$ alibaba-cloud-ops-mcp-server --help
+Options:
+  --transport [stdio|sse|streamable-http]  Transport type
+  --port INTEGER                           Port number
+  --host TEXT                              Host
+  --services TEXT                          Comma-separated list of supported services
+  --headers-credential-only BOOLEAN        Whether to use credentials only from headers
+  --env [domestic|international]           Environment type
+```
 
-**NetworkPolicy Security Finding**:
-- ⚠️ Initial NetworkPolicy blocked DNS resolution (namespace selector mismatch)
-- ✅ Fixed by allowing DNS to any namespace: `namespaceSelector: {}`
-- ❌ **However**, NetworkPolicy became irrelevant because server doesn't listen on network ports
-- **Security Implication**: Cannot apply network isolation policies to stdio-mode servers
+2. **Deployment to OpenShift** with `args: ["--transport", "sse", "--host", "0.0.0.0", "--port", "8080"]`:
+```
+[02/27/26 16:24:44] INFO     Starting MCP server                  server.py:1210
+                             'alibaba-cloud-ops-mcp-server' with
+                             transport 'sse' on
+                             http://0.0.0.0:8080/sse
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8080 (Press CTRL+C to quit)
+```
 
-**Conclusion**:
-This MCP server is **NOT suitable for OpenShift deployment as a remote service**. It requires:
-- Either: Local execution on developer workstations via uvx
-- Or: Upstream contribution to add HTTP/SSE transport support
+3. **Pod status**: Running 1/1, 0 restarts
+4. **SSE endpoint**: `/sse` returns HTTP 200
 
-**Recommendation**: Mark as "Local-Only / stdio transport" and defer OpenShift deployment until HTTP/SSE support is added upstream or alternative image is found.
+**Key Deployment Configuration**:
+```yaml
+args:
+- "--transport"
+- "sse"
+- "--host"
+- "0.0.0.0"
+- "--port"
+- "8080"
+```
+
+**Lesson Learned**: Always check `--help` output from the container entrypoint, not just documentation and README files. The FastMCP framework provides CLI transport options that may not be documented in upstream README.
 
 ---
 
@@ -349,21 +361,15 @@ This MCP server is **NOT suitable for OpenShift deployment as a remote service**
 
 2. **No health endpoints**: Server doesn't expose /health or /ready endpoints
    - **Impact**: Must use TCP socket probes
-   - **Mitigation**: Document TCP probe configuration
-   - **Update**: Irrelevant for stdio-only transport
+   - **Mitigation**: TCP socket probe on port 8080 works (SSE mode)
 
 3. **Platform architecture**: Image built for linux/amd64 only
-   - **Impact**: Warning on ARM-based systems
-   - **Mitigation**: Use amd64 OpenShift nodes or request multi-arch image
+   - **Impact**: Cannot run on ARM-based systems (local testing limitation)
+   - **Mitigation**: Use amd64 OpenShift nodes; node affinity configured
 
 4. **Local operations tools**: Unclear use case for containerized deployment
    - **Impact**: Security considerations for LOCAL_RunShellScript
    - **Mitigation**: Document intended use, apply strict SCC
-
-5. **❌ stdio-only transport** (NEW - DEPLOYMENT BLOCKER):
-   - **Impact**: Cannot deploy as remote network service in OpenShift
-   - **Mitigation**: Use local execution via uvx OR request HTTP/SSE support from upstream
-   - **Workaround**: None available for remote deployment
 
 ---
 
@@ -371,32 +377,28 @@ This MCP server is **NOT suitable for OpenShift deployment as a remote service**
 
 1. ✅ Complete metadata.yaml documentation
 2. ✅ Create README.md with deployment instructions
-3. ✅ Create deployment.yaml manifest
+3. ✅ Create deployment.yaml manifest (updated with --transport sse args)
 4. ✅ Create service.yaml manifest
 5. ✅ Create secret-template.yaml for credentials
-6. ❌ ~~Begin local container testing phase~~ - Not applicable (stdio only)
-7. ✅ Deploy to OpenShift test cluster - **FAILED: stdio transport incompatibility**
-8. ❌ ~~Validate functionality with test Alibaba Cloud account~~ - Cannot test without network transport
-9. ⏭️ **NEW**: Update README to document stdio-only limitation
-10. ⏭️ **NEW**: Update plan.md to reflect deployment blocker
-11. ⏭️ **NEW**: Add transport validation step to research process
-12. ⏭️ **NEW**: Consider filing upstream issue to request HTTP/SSE transport support
+6. ✅ Deploy to OpenShift - **SUCCESS** (2026-02-27, SSE transport)
+7. ⏭️ Validate functionality with test Alibaba Cloud account (read-only operations)
+8. ⏭️ Test with streamable-http transport as alternative
+9. ⏭️ Test concurrent client connections
 
 ---
 
 ## Additional Research Needed
 
-- [x] ~~Verify HTTP transport protocol (SSE vs HTTP)~~ - **NOT SUPPORTED**: stdio only
-- [ ] Test with actual Alibaba Cloud credentials (read-only account) - **BLOCKED**: requires network transport
-- [ ] Determine if health endpoints can be added upstream - **LOW PRIORITY**: stdio doesn't need health checks
+- [x] Verify HTTP transport protocol (SSE vs HTTP) - **CONFIRMED**: supports both SSE and streamable-http
+- [ ] Test with actual Alibaba Cloud credentials (read-only account)
 - [ ] Investigate multi-architecture build support
 - [ ] Clarify intended use case for LOCAL_* tools in containerized deployments
 - [ ] Review Alibaba Cloud IAM best practices for MCP server credentials
-- [ ] **NEW**: Research if MCP servers can be configured for HTTP/SSE at runtime
-- [ ] **NEW**: Check if other MCP servers in catalog have same limitation
+- [ ] Test streamable-http transport mode on OpenShift
+- [ ] Test with --services flag to limit enabled cloud services
 
 ---
 
-**Document Version**: 1.1
-**Last Updated**: 2026-02-18
-**Deployment Status**: ❌ BLOCKED - stdio transport only, not suitable for OpenShift remote deployment
+**Document Version**: 2.0
+**Last Updated**: 2026-02-27
+**Deployment Status**: ✅ VALIDATED - SSE transport on OpenShift (pod Running 1/1, /sse endpoint 200 OK)

@@ -2,7 +2,9 @@
 
 ## Overview
 
-This document defines the process for validating MCP server transport modes before attempting OpenShift deployment. Based on findings from the Alibaba Cloud OPS MCP Server deployment (2026-02-18), transport mode compatibility is a **critical validation step** that must be completed during the research phase.
+This document defines the process for validating MCP server transport modes before attempting OpenShift deployment. Transport mode compatibility is a **critical validation step** that must be completed during the research phase.
+
+> **Lesson Learned (2026-02-27)**: The Alibaba Cloud OPS server was initially misclassified as stdio-only (2026-02-18) because the `--transport` CLI option was not discovered. Always run `--help` against the container entrypoint to check for transport flags - don't rely solely on README documentation.
 
 ---
 
@@ -74,9 +76,10 @@ This document defines the process for validating MCP server transport modes befo
 - Documentation focuses on "local" or "desktop" usage
 - No network configuration options
 
-**Example from Alibaba Cloud OPS**:
+**Example - misleading documentation**:
 ```json
-// Only stdio example - RED FLAG
+// README only shows stdio example, but container supports --transport sse
+// ALWAYS verify with: container-entrypoint --help
 {
   "command": "uvx",
   "args": ["alibaba-cloud-ops-mcp-server@latest"]
@@ -115,17 +118,25 @@ podman inspect quay.io/mcp-servers/server-name:tag | jq '.[0].Config.Cmd'
 podman inspect quay.io/mcp-servers/server-name:tag | jq '.[0].Config.ExposedPorts'
 ```
 
-**⚠️ WARNING**: Exposed ports in base image **do NOT guarantee** the MCP server uses them!
+**⚠️ WARNING**: Exposed ports in base image **do NOT guarantee** the MCP server uses them by default!
 
-**Example from Alibaba Cloud OPS**:
+**Important**: Also check `--help` for transport flags:
+```bash
+# Critical step - check for transport CLI options
+podman run --rm --entrypoint="" IMAGE entrypoint-command --help
+# Look for: --transport [stdio|sse|streamable-http]
+```
+
+**Example - Alibaba Cloud OPS** (initially misclassified):
 ```json
 {
   "Entrypoint": ["python", "-m", "alibaba_cloud_ops_mcp_server"],
   "ExposedPorts": {
-    "8000/tcp": {},  // ⚠️ From base image only!
-    "8080/tcp": {}   // ⚠️ MCP server doesn't use these!
+    "8000/tcp": {},  // From base image
+    "8080/tcp": {}   // Used when --transport sse --port 8080 is passed
   }
 }
+// Running with --help reveals: --transport [stdio|sse|streamable-http]
 ```
 
 ### Step 4: Test Container Locally
@@ -257,12 +268,14 @@ Enables enterprise deployment scenarios and broader adoption in cloud environmen
 
 ### stdio-Only Servers
 
-**Finding from Alibaba Cloud OPS deployment**:
+**Note for stdio-only servers**:
 
 - NetworkPolicy **cannot be enforced** for stdio-only servers
 - No network ports to restrict
 - Security isolation not applicable
 - NetworkPolicy manifests become irrelevant
+
+> **Update (2026-02-27)**: Alibaba Cloud OPS was reclassified from stdio-only to SSE/HTTP-capable after discovering the `--transport` CLI flag. NetworkPolicy now applies correctly.
 
 **Recommendation**:
 - Do NOT create NetworkPolicy for stdio-only servers
@@ -399,11 +412,12 @@ Starting MCP server with transport 'stdio'
 **Key Takeaways**:
 
 1. **Validate transport EARLY** - during research phase, not deployment phase
-2. **stdio-only servers** cannot be deployed to OpenShift as network services
-3. **HTTP/SSE servers** are suitable for OpenShift remote deployment
-4. **NetworkPolicy** only applies to network-based servers
-5. **Exposed ports** in base image do NOT guarantee server uses them
-6. **Test locally** to confirm listening ports before OpenShift deployment
+2. **Run `--help` on container entrypoint** - CLI flags may not be documented in README
+3. **stdio-only servers** cannot be deployed to OpenShift as network services
+4. **HTTP/SSE servers** are suitable for OpenShift remote deployment
+5. **NetworkPolicy** only applies to network-based servers
+6. **Exposed ports** in base image do NOT guarantee server uses them by default
+7. **Test locally** to confirm listening ports before OpenShift deployment
 
 **Process Improvement**:
 - Add transport validation to standard research checklist
@@ -413,6 +427,6 @@ Starting MCP server with transport 'stdio'
 
 ---
 
-**Document Version**: 1.0
-**Last Updated**: 2026-02-18
+**Document Version**: 1.1
+**Last Updated**: 2026-02-27
 **Related**: [IMAGE_DISCOVERY.md](IMAGE_DISCOVERY.md), [ARCHITECTURE_TRACKING.md](ARCHITECTURE_TRACKING.md)

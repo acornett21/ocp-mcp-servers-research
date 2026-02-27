@@ -30,7 +30,7 @@ securityIndicators:
   sast: false
   readOnlyTools: false
 
-deploymentMode: local
+deploymentMode: remote
 
 artifacts:
   - uri: quay.io/mcp-servers/alibaba-cloud-ops-mcp-server:09-30-2025@sha256:a4c21de6961e78d378a01ac3b89d7355b39c024edbbefac5b4b4a9d1961e5b44
@@ -42,7 +42,11 @@ artifacts:
 
 transports:
   - type: stdio
-    description: Standard input/output transport using uvx (LOCAL EXECUTION ONLY - not suitable for remote OpenShift deployment)
+    description: Standard input/output transport using uvx (default, for local IDE use)
+  - type: sse
+    description: Server-Sent Events transport for remote network deployment (--transport sse --host 0.0.0.0 --port 8080)
+  - type: streamable-http
+    description: Streamable HTTP transport for modern MCP clients (--transport streamable-http --host 0.0.0.0 --port 8080)
 
 toolCount: 38
 
@@ -453,14 +457,13 @@ endpoints: []
 
 notes:
   - Container image built on Red Hat UBI8 Python 3.12 base image
-  - "**DEPLOYMENT LIMITATION**: Only supports stdio transport (local execution via uvx)"
-  - "**NOT SUITABLE** for OpenShift remote deployment - no HTTP/SSE transport support"
-  - Ports 8000 and 8080 exposed by base image but NOT used by MCP server application
-  - Designed for local desktop IDE integration (Cursor, Cline, etc.)
+  - Supports stdio, SSE, and streamable-http transports via --transport CLI option
+  - "**OpenShift Deployment VALIDATED** 2026-02-27 - SSE transport, pod Running 1/1, /sse endpoint returns 200"
+  - "Previous stdio-only assessment (2026-02-18) was incorrect - --transport option was missed"
+  - Use --transport sse --host 0.0.0.0 --port 8080 for OpenShift deployment
   - Includes both cloud resource management and local operations tools
   - Requires Alibaba Cloud credentials for cloud operations
   - Local operations tools may need additional security considerations for production
   - Image created 2025-09-30, version 0.9.1 from GitHub
   - Container runs as non-root user 'app'
-  - OpenShift deployment tested 2026-02-18 - FAILED due to stdio-only transport
-  - "RECOMMENDATION: Use local execution with uvx OR request upstream HTTP/SSE support"
+  - Uses FastMCP framework with Click CLI for argument parsing

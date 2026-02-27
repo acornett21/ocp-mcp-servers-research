@@ -197,13 +197,14 @@ oc get nodes -o wide
 
 ## Network Configuration
 
+### Transport Mode
+
+The deployment uses `--transport sse` to enable SSE transport on port 8080. The container also supports `--transport streamable-http` as an alternative.
+
 ### Service Ports
 
-The service exposes two ports:
-- **8080**: Primary HTTP port (recommended)
-- **8000**: Alternative HTTP port
-
-Both ports serve the same MCP server instance.
+The service exposes one port:
+- **8080**: SSE transport endpoint (`/sse`)
 
 ### Access from Other Namespaces
 
@@ -516,6 +517,6 @@ echo "Cleanup complete"
 
 ---
 
-**Document Version**: 1.0
-**Last Updated**: 2026-02-18
-**Status**: Ready for Testing
+**Document Version**: 2.0
+**Last Updated**: 2026-02-27
+**Status**: Validated on OpenShift (SSE transport, pod Running 1/1)
