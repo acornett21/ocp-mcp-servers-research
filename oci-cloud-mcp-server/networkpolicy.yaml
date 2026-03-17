@@ -1,0 +1,70 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: oci-cloud-mcp-server
+  namespace: mcp-servers
+  labels:
+    app: oci-cloud-mcp-server
+spec:
+  podSelector:
+    matchLabels:
+      app: oci-cloud-mcp-server
+
+  policyTypes:
+  - Ingress
+  - Egress
+
+  # Ingress rules - who can access this MCP server
+  ingress:
+  # Allow from same namespace (other MCP servers, Gateway)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: mcp-servers
+    ports:
+    - protocol: TCP
+      port: 8080
+
+  # Allow from OpenShift AI namespace (if using Red Hat OpenShift AI)
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          opendatahub.io/dashboard: "true"
+    ports:
+    - protocol: TCP
+      port: 8080
+
+  # Egress rules - where this MCP server can connect
+  egress:
+  # CRITICAL: Allow DNS resolution
+  # Must use empty namespaceSelector {} to allow all namespaces
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: UDP
+      port: 53
+    - protocol: TCP
+      port: 53
+
+  # Allow HTTPS to OCI API endpoints
+  # OCI uses various regional endpoints (e.g., identity.us-phoenix-1.oraclecloud.com)
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 443
+
+  # (Optional) Allow HTTP if any OCI services require it
+  # Most OCI APIs use HTTPS, but some SDK operations may need HTTP
+  - to:
+    - namespaceSelector: {}
+    ports:
+    - protocol: TCP
+      port: 80
+
+# Notes:
+# - This NetworkPolicy restricts traffic to/from the OCI MCP server
+# - Ingress: Only Gateway and AI workloads can access port 8080
+# - Egress: Only DNS (53), HTTP (80), and HTTPS (443) allowed
+# - Adjust namespaceSelector labels to match your Gateway deployment
+# - For stricter security, replace `namespaceSelector: {}` with specific CIDR ranges for OCI endpoints

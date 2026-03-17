@@ -1,0 +1,138 @@
+id: oci-cloud-mcp-server
+name: Oracle OCI Cloud MCP Server
+version: "1.0.0"
+description: Interact with Oracle Cloud Infrastructure (OCI) services using the official OCI Python SDK directly. Supports comprehensive OCI service access including Compute, VirtualNetwork, Identity, and more through native SDK operations.
+
+provider:
+  name: Oracle
+  url: https://www.oracle.com/cloud/
+
+repositoryUrl: https://github.com/oracle/mcp/tree/main/src/oci-cloud-mcp-server
+sourceCode: https://github.com/oracle/mcp/tree/main/src/oci-cloud-mcp-server
+documentationUrl: https://github.com/oracle/mcp/blob/main/src/oci-cloud-mcp-server/README.md
+
+license: Universal Permissive License v1.0
+
+tags:
+  - cloud-provider
+  - oracle
+  - oci
+  - infrastructure
+  - compute
+  - networking
+  - identity
+  - sdk
+  - arch:amd64
+  - transport:http
+  - transport:stdio
+
+toolCount: 2
+
+tools:
+  - name: invoke_oci_api
+    description: Execute OCI Python SDK operations programmatically. Supports any OCI service accessible via the Python SDK with automatic pagination for list operations.
+    accessType: execute
+    parameters:
+      - name: client_fqn
+        type: string
+        required: true
+        description: Fully-qualified client class name (e.g., oci.core.ComputeClient)
+      - name: operation
+        type: string
+        required: true
+        description: SDK method name in snake_case (e.g., list_instances, launch_instance)
+      - name: params
+        type: object
+        required: true
+        description: JSON object containing keyword arguments matching SDK method signatures. Parameters ending with _details, _config, etc. are auto-converted to OCI model objects.
+
+  - name: list_client_operations
+    description: Discover available operations for OCI client classes with docstring-extracted summaries.
+    accessType: read_only
+    parameters:
+      - name: client_fqn
+        type: string
+        required: true
+        description: Fully-qualified client class name to inspect
+
+securityIndicators:
+  verifiedSource: true
+  secureEndpoint: true
+  sast: false
+  readOnlyTools: false
+
+deploymentMode: remote
+
+transports:
+  - type: stdio
+    description: Standard input/output mode for local execution. Default mode when ORACLE_MCP_HOST and ORACLE_MCP_PORT are not set.
+  - type: http
+    description: HTTP streaming mode using FastMCP 2.14.2 with Uvicorn. Enabled by setting ORACLE_MCP_HOST and ORACLE_MCP_PORT environment variables. Server endpoint at /mcp path.
+
+artifacts:
+  - uri: quay.io/mcp-servers/oracle/oci-cloud-mcp-server:2026-03-17@sha256:8995e6ce6bb0fc98dbe28fdbeac007ef7280345de96dd297e0311b4e252e0284
+    createdAt: "2026-03-17T00:00:00Z"
+    architectures:
+      - linux/amd64
+    multiArchSupport: false
+
+runtimeMetadata:
+  defaultPort: 8080
+  defaultArgs: []
+
+  requiredEnvironmentVariables:
+    - name: OCI_CONFIG_FILE_CONTENT
+      description: Base64-encoded OCI configuration file content (~/.oci/config). Contains API key credentials and tenancy information.
+      secret: true
+    - name: OCI_KEY_FILE_CONTENT
+      description: Base64-encoded OCI API private key file content. Required for API key signer authentication.
+      secret: true
+    - name: ORACLE_MCP_HOST
+      description: Hostname or IP address for HTTP transport mode (e.g., 0.0.0.0 for all interfaces)
+      secret: false
+    - name: ORACLE_MCP_PORT
+      description: Port number for HTTP transport mode (e.g., 8080)
+      secret: false
+
+  optionalEnvironmentVariables:
+    - name: OCI_CONFIG_PROFILE
+      description: Alternate OCI configuration profile name (default is DEFAULT profile)
+      default: "DEFAULT"
+    - name: OCI_SECURITY_TOKEN_FILE_CONTENT
+      description: Base64-encoded security token file content. If provided, uses Security Token Signer instead of API key signer.
+      secret: true
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "128Mi"
+    recommended:
+      cpu: "250m"
+      memory: "256Mi"
+    high:
+      cpu: "500m"
+      memory: "512Mi"
+
+  healthEndpoints:
+    liveness:
+      path: /mcp
+      port: 8080
+      scheme: HTTP
+      initialDelaySeconds: 10
+      periodSeconds: 30
+    readiness:
+      path: /mcp
+      port: 8080
+      scheme: HTTP
+      initialDelaySeconds: 5
+      periodSeconds: 10
+
+  capabilities:
+    network: true
+    filesystem: false
+    gpu: false
+
+endpoints:
+  - url: http://oci-cloud-mcp-server:8080/mcp
+    protocol: HTTP
+    description: Main MCP server endpoint for OCI SDK operations

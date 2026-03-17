@@ -10,7 +10,7 @@ This plan outlines the research and testing phases for exploring and deploying M
 
 ## MCP Servers to Research and Deploy
 
-All 23 MCP servers are from strategic Red Hat partners as listed in the official Red Hat catalog. Complete details available in [mcp_servers_catalog.json](mcp_servers_catalog.json).
+All 24 MCP servers are from strategic Red Hat partners as listed in the official Red Hat catalog. Complete details available in [mcp_servers_catalog.json](mcp_servers_catalog.json).
 
 ### Red Hat Partner MCP Servers
 
@@ -174,6 +174,13 @@ All 23 MCP servers are from strategic Red Hat partners as listed in the official
     - **Repository**: https://github.com/yugabyte/yugabytedb-mcp-server
     - **Container**: http://quay.io/mcp-servers/yugabytedb-mcp-server
     - **Description**: LLMs can interact directly with your YugabyteDB database
+    - 
+24. **Oracle OCI Cloud MCP Server** ✅
+    - **ID**: `oci-cloud-mcp-server`
+    - **Provider**: Oracle
+    - **Repository**: https://github.com/oracle/mcp/tree/main/src/oci-cloud-mcp-server
+    - **Container**: https://quay.io/mcp-servers/oracle/oci-cloud-mcp-server:2026-03-17@sha256:8995e6ce6bb0fc98dbe28fdbeac007ef7280345de96dd297e0311b4e252e0284
+    - **Description**: This server provides tools to interact with Oracle Cloud Infrastructure (OCI) services using the official OCI Python SDK directly (no OCI CLI subprocess calls).
 
 ---
 

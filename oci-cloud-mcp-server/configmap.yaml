@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: oci-cloud-mcp-server-config
+  namespace: mcp-servers
+  labels:
+    app: oci-cloud-mcp-server
+data:
+  # OCI configuration profile (optional, defaults to DEFAULT)
+  # If your ~/.oci/config has multiple profiles, specify which to use
+  # OCI_CONFIG_PROFILE: "DEFAULT"
+
+  # Logging and debugging (optional)
+  # LOG_LEVEL: "INFO"
+
+  # Note: Do NOT put credentials, API keys, or secrets in this ConfigMap
+  # All sensitive data must go in the Secret
