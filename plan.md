@@ -10,7 +10,7 @@ This plan outlines the research and testing phases for exploring and deploying M
 
 ## MCP Servers to Research and Deploy
 
-All 24 MCP servers are from strategic Red Hat partners as listed in the official Red Hat catalog. Complete details available in [mcp_servers_catalog.json](mcp_servers_catalog.json).
+All 25 MCP servers are from strategic Red Hat partners as listed in the official Red Hat catalog. Complete details available in [mcp_servers_catalog.json](mcp_servers_catalog.json).
 
 ### Red Hat Partner MCP Servers
 
@@ -181,6 +181,13 @@ All 24 MCP servers are from strategic Red Hat partners as listed in the official
     - **Repository**: https://github.com/oracle/mcp/tree/main/src/oci-cloud-mcp-server
     - **Container**: https://quay.io/mcp-servers/oracle/oci-cloud-mcp-server:2026-03-17@sha256:8995e6ce6bb0fc98dbe28fdbeac007ef7280345de96dd297e0311b4e252e0284
     - **Description**: This server provides tools to interact with Oracle Cloud Infrastructure (OCI) services using the official OCI Python SDK directly (no OCI CLI subprocess calls).
+25. **PG Airman MCP** ✅
+    - **ID**: `pg-airman-mcp`
+    - **Provider**: EnterpriseDB
+    - **Repository**: https://github.com/EnterpriseDB/pg-airman-mcp
+    - **Container**: docker.io/enterprisedb/pg-airman-mcp:1.0.0@sha256:7369df0b52c020bde202c739f913e4fae879c700488aece97b04fff5675d3442
+    - **Transport**: SSE, HTTP (OpenShift-ready)
+    - **Description**: Open-source MCP server supporting AI agents throughout the complete PostgreSQL database development lifecycle—database health analysis, index tuning, query optimization, schema intelligence, and safe SQL execution with OAuth 2.0 authentication support.
 
 ---
 

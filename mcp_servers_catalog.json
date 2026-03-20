@@ -1,7 +1,7 @@
 {
   "catalog_source": "https://www.redhat.com/en/products/ai/openshift-ai/mcp-servers",
   "last_updated": "2026-02-18",
-  "total_servers": 23,
+  "total_servers": 25,
   "servers": [
     {
       "id": "alibaba-cloud-ops-mcp-server",
@@ -211,6 +211,15 @@
       "documentation_url": "https://github.com/yugabyte/yugabytedb-mcp-server",
       "repository_url": "https://github.com/yugabyte/yugabytedb-mcp-server",
       "container_image": "http://quay.io/mcp-servers/yugabytedb-mcp-server"
+    },
+    {
+      "id": "pg-airman-mcp",
+      "name": "PG Airman MCP",
+      "provider": "EnterpriseDB",
+      "description": "Open-source MCP server supporting AI agents throughout the complete PostgreSQL database development lifecycle—database health analysis, index tuning, query optimization, schema intelligence, and safe SQL execution with OAuth 2.0 authentication support",
+      "documentation_url": "https://github.com/EnterpriseDB/pg-airman-mcp",
+      "repository_url": "https://github.com/EnterpriseDB/pg-airman-mcp",
+      "container_image": "docker.io/enterprisedb/pg-airman-mcp:1.0.0@sha256:7369df0b52c020bde202c739f913e4fae879c700488aece97b04fff5675d3442",
     }
   ]
 }

@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pg-airman-mcp-config
+  labels:
+    app: pg-airman-mcp
+    app.kubernetes.io/name: pg-airman-mcp
+    app.kubernetes.io/component: mcp-server
+data:
+  # Allow COMMENT ON statements in restricted mode
+  ALLOW_COMMENT_IN_RESTRICTED: "true"
+
+  # Optional: Enable OAuth 2.0 authentication
+  # AIRMAN_MCP_AUTH_ENABLED: "false"
+
+  # Optional: OAuth authorization server URL for token introspection
+  # AIRMAN_MCP_AUTH_SERVER_URL: "https://auth.example.com/oauth/introspect"
+
+  # Optional: Required OAuth scopes
+  # AIRMAN_MCP_AUTH_REQUIRED_SCOPES: "mcp:postgres:access"
+
+  # Optional: OAuth client ID for token introspection
+  # AIRMAN_MCP_AUTH_INTROSPECTION_CLIENT_ID: "your-client-id"
+
+  # Optional: Enable RFC 8707 resource validation
+  # AIRMAN_MCP_AUTH_VALIDATE_RESOURCE: "false"
+
+  # Optional: Enable DNS rebinding protection
+  # AIRMAN_MCP_DNS_REBINDING_PROTECTION: "false"
+
+  # Optional: Allowed Host header values (comma-separated)
+  # AIRMAN_MCP_ALLOWED_HOSTS: "pg-airman-mcp.namespace.svc.cluster.local,pg-airman-mcp"
+
+  # Optional: Allowed Origin header values (comma-separated)
+  # AIRMAN_MCP_ALLOWED_ORIGINS: "https://app.example.com"

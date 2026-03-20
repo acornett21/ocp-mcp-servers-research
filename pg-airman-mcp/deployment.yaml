@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pg-airman-mcp
+  labels:
+    app: pg-airman-mcp
+    app.kubernetes.io/name: pg-airman-mcp
+    app.kubernetes.io/component: mcp-server
+    app.kubernetes.io/part-of: mcp-servers
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pg-airman-mcp
+  template:
+    metadata:
+      labels:
+        app: pg-airman-mcp
+        app.kubernetes.io/name: pg-airman-mcp
+        app.kubernetes.io/component: mcp-server
+    spec:
+      containers:
+      - name: pg-airman-mcp
+        image: docker.io/enterprisedb/pg-airman-mcp:1.0.0@sha256:7369df0b52c020bde202c739f913e4fae879c700488aece97b04fff5675d3442
+        ports:
+        - containerPort: 8000
+          name: http
+          protocol: TCP
+        args:
+        - "--transport=sse"
+        - "--access-mode=restricted"
+        env:
+        - name: AIRMAN_MCP_DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: pg-airman-mcp-secret
+              key: AIRMAN_MCP_DATABASE_URL
+        - name: ALLOW_COMMENT_IN_RESTRICTED
+          valueFrom:
+            configMapKeyRef:
+              name: pg-airman-mcp-config
+              key: ALLOW_COMMENT_IN_RESTRICTED
+              optional: true
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
+        livenessProbe:
+          tcpSocket:
+            port: 8000
+          initialDelaySeconds: 10
+          periodSeconds: 30
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          tcpSocket:
+            port: 8000
+          initialDelaySeconds: 5
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault

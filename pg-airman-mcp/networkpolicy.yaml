@@ -1,0 +1,46 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pg-airman-mcp
+  labels:
+    app: pg-airman-mcp
+    app.kubernetes.io/name: pg-airman-mcp
+    app.kubernetes.io/component: mcp-server
+spec:
+  podSelector:
+    matchLabels:
+      app: pg-airman-mcp
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  # Allow ingress from any pod in the same namespace
+  # Customize this to restrict access to specific clients
+  - from:
+    - podSelector: {}
+    ports:
+    - protocol: TCP
+      port: 8000
+  egress:
+  # Allow egress to PostgreSQL database
+  # Customize the CIDR and port to match your database
+  - to:
+    - podSelector: {}
+    ports:
+    - protocol: TCP
+      port: 5432
+  # Allow DNS resolution
+  - to:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: openshift-dns
+    ports:
+    - protocol: UDP
+      port: 5353
+  # Allow egress to OAuth server (if enabled)
+  # Uncomment and customize if using OAuth authentication
+  # - to:
+  #   - podSelector: {}
+  #   ports:
+  #   - protocol: TCP
+  #     port: 443

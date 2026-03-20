@@ -1,0 +1,231 @@
+id: pg-airman-mcp
+name: "PG Airman MCP"
+version: "1.0.0"
+description: "Open-source Model Context Protocol server supporting AI agents throughout the complete PostgreSQL database development lifecycle—from initial coding through testing, deployment, and production tuning and maintenance"
+
+provider:
+  name: "EnterpriseDB"
+  url: "https://www.enterprisedb.com"
+
+license: "Apache-2.0"
+
+repositoryUrl: "https://github.com/EnterpriseDB/pg-airman-mcp"
+documentationUrl: "https://github.com/EnterpriseDB/pg-airman-mcp"
+
+artifacts:
+  - uri: "docker.io/enterprisedb/pg-airman-mcp:1.0.0@sha256:7369df0b52c020bde202c739f913e4fae879c700488aece97b04fff5675d3442"
+    created: "2026-03-20T00:00:00Z"
+    updated: "2026-03-20T00:00:00Z"
+    architectures:
+      - "linux/amd64"
+      - "linux/arm64"
+    multiArchSupport: true
+
+deploymentMode: "remote"
+
+transports:
+  - "stdio"
+  - "sse"
+  - "http"
+
+securityIndicators:
+  verifiedSource: true
+  secureEndpoint: true
+  sast: false
+  readOnlyTools: true
+
+toolCount: 10
+
+tools:
+  - name: "list_schemas"
+    description: "Lists all database schemas available in the PostgreSQL instance"
+    accessType: "read_only"
+    parameters: []
+
+  - name: "list_objects"
+    description: "Lists database objects (tables, views, sequences, extensions) within a specified schema"
+    accessType: "read_only"
+    parameters:
+      - name: "schema"
+        type: "string"
+        required: true
+        description: "Schema name to list objects from"
+
+  - name: "get_object_details"
+    description: "Provides information about a specific database object, including columns, constraints, and indexes"
+    accessType: "read_only"
+    parameters:
+      - name: "object"
+        type: "string"
+        required: true
+        description: "Fully qualified object identifier"
+
+  - name: "execute_sql"
+    description: "Executes SQL statements on the database with read-only limitations in restricted mode"
+    accessType: "read_write"
+    parameters:
+      - name: "sql"
+        type: "string"
+        required: true
+        description: "SQL statement to execute"
+
+  - name: "explain_query"
+    description: "Gets the execution plan for a SQL query describing how PostgreSQL will process it"
+    accessType: "read_only"
+    parameters:
+      - name: "query"
+        type: "string"
+        required: true
+        description: "SQL query to explain"
+      - name: "hypothetical_indexes"
+        type: "array"
+        required: false
+        description: "Optional list of hypothetical indexes to test"
+
+  - name: "get_top_queries"
+    description: "Reports the slowest SQL queries based on total execution time using pg_stat_statements data"
+    accessType: "read_only"
+    parameters:
+      - name: "metric"
+        type: "string"
+        required: false
+        description: "Execution time metric for ranking"
+
+  - name: "analyze_workload_indexes"
+    description: "Analyzes the database workload to identify resource-intensive queries and recommends optimal indexes"
+    accessType: "read_only"
+    parameters:
+      - name: "workload_params"
+        type: "object"
+        required: false
+        description: "Workload analysis parameters"
+
+  - name: "analyze_query_indexes"
+    description: "Analyzes a list of specific SQL queries (up to 10) and recommends optimal indexes"
+    accessType: "read_only"
+    parameters:
+      - name: "queries"
+        type: "array"
+        required: true
+        description: "List of SQL queries (max 10) to analyze"
+
+  - name: "analyze_db_health"
+    description: "Performs comprehensive health checks including buffer cache hit rates, connection health, constraint validation, index health, sequence limits, and vacuum health"
+    accessType: "read_only"
+    parameters:
+      - name: "health_params"
+        type: "object"
+        required: false
+        description: "Health check parameters"
+
+  - name: "add_comment_to_object"
+    description: "Adds a comment to a table, view, or column (allowed in restricted mode if ALLOW_COMMENT_IN_RESTRICTED=true)"
+    accessType: "read_write"
+    parameters:
+      - name: "object_type"
+        type: "string"
+        required: true
+        description: "Type of object (table, view, column)"
+      - name: "object_identifier"
+        type: "string"
+        required: true
+        description: "Fully qualified object identifier"
+      - name: "comment"
+        type: "string"
+        required: true
+        description: "Comment text to add"
+
+runtimeMetadata:
+  defaultPort: 8000
+  defaultArgs:
+    - "--transport=sse"
+    - "--access-mode=restricted"
+
+  requiredEnvironmentVariables:
+    - name: "AIRMAN_MCP_DATABASE_URL"
+      description: "PostgreSQL connection string (postgresql://user:pass@host:port/db)"
+      secretRef: true
+
+  optionalEnvironmentVariables:
+    - name: "AIRMAN_MCP_AUTH_ENABLED"
+      description: "Enable OAuth 2.0 authentication (true/false)"
+      default: "false"
+    - name: "AIRMAN_MCP_AUTH_SERVER_URL"
+      description: "OAuth authorization server endpoint for token introspection"
+      default: ""
+    - name: "AIRMAN_MCP_AUTH_REQUIRED_SCOPES"
+      description: "Required OAuth scopes for access"
+      default: "mcp:postgres:access"
+    - name: "AIRMAN_MCP_AUTH_INTROSPECTION_CLIENT_ID"
+      description: "OAuth client ID for token introspection"
+      default: ""
+    - name: "AIRMAN_MCP_AUTH_INTROSPECTION_CLIENT_SECRET"
+      description: "OAuth client secret for token introspection"
+      default: ""
+      secretRef: true
+    - name: "AIRMAN_MCP_AUTH_VALIDATE_RESOURCE"
+      description: "Enable RFC 8707 resource validation"
+      default: "false"
+    - name: "AIRMAN_MCP_DNS_REBINDING_PROTECTION"
+      description: "Enable DNS rebinding protection for reverse proxy deployments"
+      default: "false"
+    - name: "AIRMAN_MCP_ALLOWED_HOSTS"
+      description: "Comma-separated list of allowed Host header values"
+      default: ""
+    - name: "AIRMAN_MCP_ALLOWED_ORIGINS"
+      description: "Comma-separated list of allowed Origin header values"
+      default: ""
+    - name: "ALLOW_COMMENT_IN_RESTRICTED"
+      description: "Allow COMMENT ON statements in restricted mode"
+      default: "true"
+
+  recommendedResources:
+    minimal:
+      cpu: "100m"
+      memory: "256Mi"
+    recommended:
+      cpu: "250m"
+      memory: "512Mi"
+    high:
+      cpu: "500m"
+      memory: "1Gi"
+
+  healthEndpoints:
+    liveness:
+      path: "/"
+      port: 8000
+      type: "tcp"
+    readiness:
+      path: "/"
+      port: 8000
+      type: "tcp"
+
+  capabilities:
+    requiresNetwork: true
+    requiresFilesystem: false
+    requiresGPU: false
+
+tags:
+  - "database"
+  - "postgresql"
+  - "sql"
+  - "query-optimization"
+  - "index-tuning"
+  - "database-health"
+  - "schema-intelligence"
+  - "oauth"
+  - "arch:amd64"
+  - "arch:arm64"
+  - "multi-arch"
+  - "transport:stdio"
+  - "transport:sse"
+  - "transport:http"
+  - "openshift-ready"
+
+endpoints:
+  - protocol: "sse"
+    port: 8000
+    path: "/sse"
+  - protocol: "http"
+    port: 8000
+    path: "/mcp"
